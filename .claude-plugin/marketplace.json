@@ -1,0 +1,14 @@
+{
+  "name": "pipe-agents-semana",
+  "description": "Pipeline de agentes para desenvolvimento orientado a spec, com uma semana de subagentes da spec ao MR.",
+  "owner": {
+    "name": "Caio Souza"
+  },
+  "plugins": [
+    {
+      "name": "semana",
+      "source": "./plugins/semana",
+      "description": "Coordenador e subagentes da semana: spec, plano técnico, plano de testes, implementação com revisão em loop, teste manual, MR e ajustes."
+    }
+  ]
+}

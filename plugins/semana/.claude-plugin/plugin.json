@@ -1,0 +1,8 @@
+{
+  "name": "semana",
+  "description": "Pipeline multiagente para issues do GitLab: segunda-feira (spec), terça-feira (plano técnico), quarta-feira (plano de testes), quinta-feira e sexta-feira (implementação e revisão em loop), sábado (teste manual, MR e ajustes) e explorador (buscas baratas). Comece com /semana:iniciar issue <número>.",
+  "author": {
+    "name": "Caio Souza"
+  },
+  "keywords": ["agentes", "spec", "tdd", "code-review", "gitlab", "pipeline"]
+}

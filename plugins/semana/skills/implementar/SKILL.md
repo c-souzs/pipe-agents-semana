@@ -1,0 +1,135 @@
+---
+name: implementar
+description: Implementa uma issue pacote por pacote, a partir do tests/test-plan.md — branch da issue, testes primeiro (falhando), código até passar, revisão do sexta-feira em loop até não haver bloqueantes, e commit local por pacote. Use sempre que for implementar uma issue, um pacote ou um pacote de ajuste.
+---
+
+# Implementar por pacotes
+
+Cada pacote passa por este ciclo, sem pular etapa:
+
+```
+branch → testes → falham? → código → todos passam? → revisão (sexta-feira, via coordenador)
+                                                          │
+                       ┌──── bloqueantes? corrige ←───────┤
+                       └──────────────→ revisão de novo   │
+                                                          ↓
+                                             aprovado → commit → próximo pacote
+```
+
+## 0. Antes do primeiro pacote
+
+1. **Pasta da issue:** `docs/<NNN>-<palavras>/` na pasta raiz do trabalho (a raiz do repositório, ou a pasta que junta vários repositórios, como `meu-projeto/`).
+2. **Precisa estar aprovado:** `spec.md`, `tech/tech-plan.md` (quando a spec diz que precisa do Terça-feira) e `tests/test-plan.md`. Faltou aprovação: pare e avise o dev.
+3. **Pacotes:** estão na seção `## Pacotes` do `test-plan.md` (exemplo: `P1 = S1 [back]: TC-01 a TC-06`). Siga a ordem dela. Se a seção não existir, pare e peça ao dev que o Quarta-feira complete o plano.
+4. **Leia** o `spec.md`, o `tech-plan.md`, o `test-plan.md`, os ADRs da issue e as skills e regras do projeto: em cada repositório que o pacote toca, na pasta raiz do trabalho e as de `~/.claude/skills/` que citam o projeto (`.claude/skills/`, `.agents/skills/`, `CLAUDE.md`, `AGENTS.md`): arquitetura, qualidade (Sonar), padrão de testes, padrão de commit e de MR.
+5. **Arquivo de status:** crie ou atualize `docs/<pasta>/impl/pacotes.md` (modelo no fim). É por ele que você retoma se a conversa cair: leia antes de qualquer coisa.
+
+## 1. Branch
+
+- Nome: **o mesmo da pasta da issue**, sem prefixo. Exemplo: pasta `docs/042-adicionar-filtro-por/` → branch `042-adicionar-filtro-por`.
+- Crie em **cada repositório que a issue toca**, a partir da branch principal atualizada (a branch padrão do remoto: `git symbolic-ref refs/remotes/origin/HEAD`, ou `main`/`develop` conforme o repositório). Se a branch já existir, só troque para ela.
+- Antes de trocar de branch, o repositório precisa estar limpo (`git status`). Se houver mudanças que não são suas, pare e pergunte ao dev. Nunca descarte, guarde (stash) ou sobrescreva mudanças de outra pessoa.
+- Nunca trabalhe direto na branch principal.
+
+## 2. Testes primeiro
+
+- Escreva **só** os testes do pacote (os TC listados nele), como o `test-plan.md` descreve: mesma entrada, mesma saída esperada, mesmos mocks. Siga as pastas, os nomes e o estilo de teste do repositório.
+- Não escreva código de produção nesta etapa. Só o mínimo para o teste compilar, quando a linguagem exige (assinatura vazia, classe sem lógica), e nada além disso.
+- Rode os testes do pacote e confirme que **todos falham pelo motivo certo**: o comportamento ainda não existe. Teste que passa antes do código está errado ou não testa nada: corrija o teste ou, se o plano estiver errado, pare e pergunte ao dev. Falha por erro de configuração, import ou ambiente não conta como "falhou": resolva antes.
+- Registre no `pacotes.md` os arquivos de teste e o resumo da execução que falhou.
+
+**A partir daqui os testes estão congelados.** Você não altera, apaga, pula (`@Disabled`, `.skip`) nem enfraquece um teste para fazer passar. Exceções:
+- o revisor apontou o teste como fraco: você pode **fortalecer** (nunca afrouxar), e registra a mudança;
+- você acha que um teste contradiz a spec ou o plano: pare e pergunte ao dev. Não decida sozinho.
+
+## 3. Código
+
+- Implemente o mínimo para os testes do pacote passarem, seguindo o `tech-plan.md` (contrato, camadas, dados) e as regras do repositório (arquitetura, Sonar, padrões). Siga a skill `coding-guidelines`. No front React/Next.js, siga também a `react-best-practices`.
+- O passo a passo técnico é seu: monte um plano curto do pacote antes de mexer no código e siga.
+- Mexa só no que o pacote pede. Nada de refatorar código vizinho, mudar formatação de arquivos que não são do pacote ou adiantar outro pacote.
+- Ao terminar, rode:
+  1. os testes do pacote: **todos passando**;
+  2. a suíte inteira de testes do repositório: **nenhum teste que já passava pode quebrar**;
+  3. build e lint, se o projeto tiver.
+  Se algo falhar, corrija antes da revisão. Não peça revisão de código vermelho.
+
+## 4. Revisão (loop com o sexta-feira)
+
+1. Atualize o `pacotes.md`: status `em revisão`, rodada `N`.
+2. Pare e devolva ao coordenador:
+
+   ```
+   ## Pronto para revisão
+   Pacote: P1 · Rodada: 1 · Issue: 042
+   Branch: `042-adicionar-filtro-por` em meu-projeto-backend
+   Testes: TC-01 a TC-06 passando · suíte inteira verde · build e lint ok
+   O que mudou nesta rodada: <resumo curto>
+   ```
+
+3. O coordenador chama o sexta-feira, que grava o relatório em `docs/<pasta>/impl/revisoes/P1-r1.md`, e depois te retoma com o caminho dele.
+4. Leia o relatório inteiro.
+   - **Aprovado (sem bloqueantes):** vá para o commit. As sugestões não bloqueiam: registre no `pacotes.md` e siga.
+   - **Bloqueantes:** corrija cada um, rode de novo os testes do pacote e a suíte inteira, registre o que fez para cada bloqueante e peça a rodada `N+1`.
+   - Se discordar de um bloqueante, explique o motivo na mensagem da próxima rodada. Se continuarem discordando, quem decide é o dev.
+5. **Limite de 3 rodadas.** Se a rodada 3 ainda tiver bloqueantes, pare: escreva ao dev o que ficou aberto e por quê, e espere.
+
+## 5. Commit
+
+Só depois de **todos os testes passando** e do **sexta-feira aprovar**.
+
+- Um commit por pacote, em cada repositório que o pacote mexeu, com os testes e o código juntos.
+- **Mensagem:** procure uma skill do projeto para mensagem de commit ou de MR e siga. Se não houver, siga o padrão do `git log` do repositório (exemplo: Conventional Commits). Se não houver padrão nenhum, escreva livremente, curto, citando a issue e o pacote (exemplo: `feat(#42): P1 filtro por categoria no back`).
+- Revise o que vai entrar (`git status`, `git diff --staged`): só arquivos do pacote, nenhum segredo, nenhum arquivo gerado por engano.
+- Rode os hooks do projeto normalmente. Nunca use `--no-verify`.
+- **Nunca** `git push`, nunca force, nunca reescreva histórico. Mandar para o GitLab e abrir MR são decisões do dev.
+- Registre o hash do commit no `pacotes.md` e passe para o próximo pacote.
+
+## 6. Revisão final
+
+Quando o último pacote for aprovado e commitado:
+
+1. Rode de novo a suíte inteira, o build e o lint em cada repositório da issue.
+2. Atualize o `pacotes.md` (seção `## Revisão final`, rodada 1) e devolva ao coordenador:
+
+   ```
+   ## Pronto para revisão final
+   Issue: 042 · Branch `042-adicionar-filtro-por` em meu-projeto-backend e meu-projeto-frontend
+   Pacotes: P1..P4 commitados · suíte inteira verde em cada repositório
+   ```
+
+3. O coordenador chama o sexta-feira, que revisa a branch inteira e grava `impl/revisoes/final-rN.md`, e te retoma com o resultado.
+   - **Aprovado:** vá para o passo 4.
+   - **Bloqueantes:** corrija cada um seguindo as mesmas regras dos pacotes (testes congelados, nada fora do que foi apontado), rode os testes, faça **commits novos** na branch (nunca reescreva os commits dos pacotes; mensagem no padrão do projeto, citando a revisão final) e peça a rodada seguinte.
+   - **Limite de 2 rodadas** na revisão final. Se a rodada 2 ainda tiver bloqueantes, pare e escreva ao dev o que ficou aberto.
+4. Devolva ao coordenador `## Implementação concluída` com um resumo curto para o dev: pacotes, commits por repositório, nota da revisão final e sugestões que ficaram de fora. O coordenador chama o sábado para o roteiro do teste manual.
+
+## Pacote de ajuste
+
+Depois do teste manual, um ajuste pequeno chega como **pacote de ajuste** (`AJ-01`, `AJ-02`...), descrito em `docs/<pasta>/impl/ajustes/AJ-NN.md`. Ele segue o mesmo ciclo: teste que prova o ajuste (falhando) → código → revisão → commit. Ajuste que muda critério de aceite, contrato, dados ou escopo não é pequeno: pare e avise o dev, porque ele volta para o fluxo da semana.
+
+## Modelo do impl/pacotes.md
+
+```markdown
+# Implementação — #<iid> <título>
+
+**Branch:** `<pasta-da-issue>` em <repositórios>
+
+| Pacote | Escopo | Testes | Status | Rodadas | Commit |
+| --- | --- | --- | --- | --- | --- |
+| P1 | S1 [back] | TC-01..TC-06 | aprovado | 2 | `a1b2c3d` (backend) |
+| P2 | S1 [front] | TC-07..TC-10 | em revisão | 1 | — |
+
+Status: pendente · testes escritos (falhando) · código pronto · em revisão · aprovado · commitado · parado (motivo)
+
+## P1
+
+- **Testes:** `src/test/java/.../ProdutoServiceTest.java` — falharam: 6/6 (comportamento ausente)
+- **Rodada 1:** 2 bloqueantes (revisoes/P1-r1.md) — corrigidos: ...
+- **Rodada 2:** aprovado
+- **Sugestões não aplicadas:** ...
+
+## Revisão final
+
+- **Rodada 1:** 1 bloqueante (revisoes/final-r1.md) — corrigido em `d4e5f6a`
+- **Rodada 2:** aprovada, nota 0,96
+```
