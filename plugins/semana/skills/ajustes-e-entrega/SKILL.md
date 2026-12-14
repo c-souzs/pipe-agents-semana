@@ -41,7 +41,8 @@ O dev responde o que passou e o que falhou. Cada falha vira um item de triagem (
    - **Zero:** siga.
    - **Mais que zero:** pare e diga ao dev quantos commits são e se mexem nos mesmos arquivos (`git diff --stat HEAD...origin/<principal>`). Recomende atualizar a branch, por rebase ou merge, conforme o padrão do projeto (skill do projeto ou histórico do git). Você não atualiza: com a aprovação do dev, o coordenador chama o quinta-feira, que atualiza, resolve conflitos (perguntando ao dev quando a resolução não for óbvia) e roda a suíte inteira de novo. Depois você continua daqui.
 2. Envie a branch: `git push -u origin <pasta-da-issue>`. Nunca `--force`.
-3. **Mensagem do MR:** procure uma skill do projeto para mensagem de MR e siga. Se não houver, use um template do repositório (`.gitlab/merge_request_templates/`). Se não houver nenhum, escreva com: link da issue, resumo do que muda, o que foi feito por pacote, como foi testado (testes automatizados, nota da revisão final, teste manual do dev), decisões (ADRs) e o que o revisor deve olhar.
+3. **Mensagem do MR:** procure uma skill do projeto para mensagem de MR e siga. Se não houver, use um template do repositório (`.gitlab/merge_request_templates/`). Se não houver nenhum, use a skill `descricao-mr` (resumo visual, evidência de antes e depois, risco do merge), preenchendo com o que foi feito por pacote, como foi testado (testes automatizados, nota da revisão final, teste manual do dev) e as decisões (ADRs).
+   **Sem coautoria, nunca:** nenhuma linha `Co-authored-by`, assinatura de ferramenta ou de IA na descrição do MR nem nos commits. Pode violar as regras do cliente do projeto.
 4. Abra com `glab mr create --source-branch <pasta-da-issue> --target-branch <branch principal> --title "<título>" --description "<mensagem>"`, rodando de dentro de cada repositório.
 5. Issue com back e front: **um MR em cada repositório**, cada um com o link do outro na descrição.
 6. Mande ao dev os links dos MRs e registre-os em `impl/pacotes.md`.
@@ -70,7 +71,7 @@ Para cada pedido do dev (do teste manual, de um comentário no MR, de uma ideia 
 - **bug de código:** o sistema não faz o que a spec já diz, ou falha tecnicamente (erro, dado corrompido, lentidão, N+1);
 - **bug de regra de negócio:** o resultado viola uma regra do negócio (cálculo, permissão, estado, prazo, valor). Se a spec já tinha a regra e o código errou, é ajuste pequeno. Se a spec não tinha a regra ou estava errada, é ajuste grande: volta para o segunda-feira, e o quarta-feira inclui o teste de regressão no plano.
 
-Para todo bug, escreva a regra violada e os passos para reproduzir, com dados concretos e inventados. Essa descrição é o teste de regressão: ele precisa reproduzir o bug, falhar no código de hoje e passar depois da correção. Um bug sem teste que o reproduza não está corrigido.
+Para todo bug, escreva a regra violada e os passos para reproduzir, com dados concretos e inventados. Quando o dev não sabe dizer como reproduzir, ou a causa não está clara, use as fases 1 a 3 da skill `diagnosing-bugs` (montar um jeito de reproduzir, reduzir o caso, levantar hipóteses) só para escrever o `AJ-NN.md`: você não altera código, e scripts de reprodução ficam em `/tmp/semana/`. As hipóteses vão na seção "Onde provavelmente está", e a correção é do quinta-feira. Essa descrição é o teste de regressão: ele precisa reproduzir o bug, falhar no código de hoje e passar depois da correção. Um bug sem teste que o reproduza não está corrigido.
 
 ### Pequeno → pacote de ajuste
 1. Escreva `docs/<pasta>/impl/ajustes/AJ-NN.md` (próximo número livre):

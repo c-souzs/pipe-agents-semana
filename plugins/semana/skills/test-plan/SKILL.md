@@ -82,7 +82,9 @@ Se um teste não aponta para um critério F ou T, ele sai do plano.
 - **Entrada:** os dados concretos que entram (valores reais, não "uma categoria válida").
 - **Saída esperada:** o resultado concreto e verificável (status, campos e valores, texto exato da mensagem, quantidade de itens, o que foi ou não gravado). Nunca "funciona corretamente" ou "retorna o esperado".
 - **Cenário:** Dado / Quando / Então, usando a entrada e a saída acima.
-- **Mocks:** cada dependência simulada e o que ela devolve nesse teste (exemplo: "repositório de produtos devolve lista vazia"; "API devolve 400 `categoria_invalida`"). Diga também o que é real. Siga o estilo de mock que o repositório já usa.
+- **Mocks:** cada dependência simulada e o que ela devolve nesse teste (exemplo: "repositório de produtos devolve lista vazia"; "API devolve 400 `categoria_invalida`"). Diga também o que é real. Siga o estilo de mock que o repositório já usa. O que o mock devolve tem de existir na dependência real (contrato, documentação, resposta gravada): mock que devolve algo impossível faz o teste passar contra um comportamento que não existe.
+- **De onde vem o esperado:** a saída esperada vem da spec, de um exemplo resolvido ou de um valor conhecido, nunca de uma conta feita do mesmo jeito que o código faria. Teste que recalcula o esperado como o código passa sempre e não prova nada.
+- **Pela interface:** o teste exercita a camada pela interface dela (o endpoint, o método público do serviço, o componente), não por métodos privados nem conferindo chamadas internas.
 - Numere os testes **TC-01, TC-02...**
 - Agrupe pelas fatias do spec/tech-plan (S1, S2...), na ordem das fatias. Essa é a ordem em que o implementador escreve os testes.
 - Não planeje teste de layout visual, de biblioteca de terceiros ou de código que a issue não toca.

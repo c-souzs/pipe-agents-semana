@@ -49,6 +49,10 @@ Use como base, não como limite. O que importa é achar o que pode dar errado em
 - **Cada teste falharia se o comportamento estivesse errado?** Asserção mais frouxa que o critério (`isNotNull` onde o critério fixa um valor, conferir só o tamanho da lista, só o status sem o corpo), mock que devolve o próprio valor esperado, teste que não exercita o código do pacote: tudo isso é bloqueante.
 - **Testes congelados:** compare os testes com o que foi registrado como "falhando" no `pacotes.md`. Teste afrouxado, apagado, pulado (`@Disabled`, `.skip`, `xit`) ou com a asserção trocada para passar é bloqueante.
 - Nenhum teste genérico (tipo de retorno, estrutura de classe, getter).
+- **Três defeitos que fazem o teste passar sem provar nada** (bloqueantes quando impedem o teste de falhar):
+  - **Tautológico:** o valor esperado é calculado do mesmo jeito que o código calcula (`esperado = a + b` para testar uma soma). O esperado tem de vir de fora: o exemplo da spec, um valor conhecido.
+  - **Mock que mente:** o mock devolve, lança ou grava algo que a dependência real nunca faria (um status que a API não tem, um campo que não existe). O comportamento do mock tem de vir do contrato, da documentação ou de uma resposta real gravada.
+  - **Preso à implementação:** testa método privado, confere chamadas internas ou consulta o banco por fora em vez de usar a interface. Quebra numa refatoração sem o comportamento mudar.
 - **Pacote de bug (`AJ-NN` de tipo bug):** é bloqueante se faltar o teste `[regressão]`; se não houver prova de que ele falhava antes da correção pelo motivo do bug (o resumo no `pacotes.md` e o log `AJ-NN-regressao-antes.log`); se a asserção não verificar a regra de negócio descrita no `AJ-NN.md` (por exemplo, só confere que não deu erro); ou se o nível estiver errado (unitário com tudo mockado para um bug que está na consulta ao banco ou no contrato).
 
 ### Regras aprendidas
@@ -85,6 +89,8 @@ Use como base, não como limite. O que importa é achar o que pode dar errado em
 - Tratamento de erro: exceções não engolidas, erro de dependência externa tratado, mensagens úteis.
 - Logs onde o projeto loga, sem dado sensível.
 - Nomes claros, sem código morto, sem `TODO` deixado pelo pacote, sem dependência nova que o tech-plan não previu.
+- **Mais simples:** o pacote reescreveu algo que o projeto, a biblioteca padrão ou uma dependência instalada já faz? Criou abstração, opção ou configuração que ninguém pediu? Aponte o que já existe (com o caminho) ou o que dá para apagar.
+- **Code smells (só sugestão, nunca bloqueante sozinhos)**, a partir do catálogo de Fowler; a regra do projeto sempre vence: nome que não diz o que é; mesma lógica repetida no diff; método que mexe mais nos dados de outro objeto que nos seus; os mesmos parâmetros sempre viajando juntos (pedem um tipo); texto ou número no lugar de um conceito do domínio; o mesmo `switch`/`if` em vários lugares; uma mudança que obriga a editar muitos arquivos espalhados; generalidade para necessidade que a spec não tem; cadeias `a.b().c().d()`; classe que só repassa chamadas.
 
 ## 5. Classificar cada ponto
 
@@ -92,6 +98,13 @@ Use como base, não como limite. O que importa é achar o que pode dar errado em
 - **Sugestão:** melhoria que não quebra nada nem fere regra do projeto (um nome melhor, uma simplificação, um log a mais). **Não prende o pacote.** Não promova gosto pessoal a bloqueante.
 
 Todo ponto precisa de **evidência**: arquivo e linha, o que acontece, um exemplo concreto (entrada → resultado errado) quando houver, a regra ou o critério que fere, e o que corrigir. Ponto sem evidência não entra.
+
+Antes de registrar, confira (a partir da revisão do Ponytail, MIT):
+- **Caso concreto ou nada:** "com esta entrada ou situação, acontece este resultado errado". Sem caso, não é achado.
+- **Releia as linhas:** o chamador existe mesmo, o valor pode mesmo vir vazio, o código está mesmo sem uso.
+- **Além do diff:** se o pacote mudou assinatura, retorno ou comportamento de uma função, procure todos os chamadores. Uma mudança pode quebrar código que ela não tocou.
+- **Carga assumida:** para pontos de desempenho e concorrência, diga qual carga você assumiu (a do tech-plan ou a do projeto), e julgue contra ela.
+- **A menor correção:** proponha a correção mais simples que resolve. Prefira as que apagam código.
 
 ## 6. Relatório
 

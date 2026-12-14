@@ -19,6 +19,9 @@ O `spec.md` fica na pasta da issue: `docs/<NNN>-<palavras>/spec.md`.
 
 - Pergunte só o que é decisão do dev e afeta o comportamento: escopo, regra de negócio, prioridade, o que o usuário vê, como tratar um erro.
 - Rodadas de 3 a 5 perguntas, as mais importantes primeiro, com opções e a sua recomendação.
+- **Só a fronteira:** numa rodada entram só as perguntas que não dependem da resposta de outra ainda aberta. A que depende vai para a rodada seguinte. A cada resposta, refaça a lista: o que ficou decidido libera novas perguntas.
+- Escreva cada pergunta de modo que "sim" aceite a sua recomendação.
+- **Fato não é pergunta:** o que dá para descobrir lendo código, docs ou histórico, você descobre (ou pede ao `explorador`). Ao dev vão só as decisões. A rodada termina quando não sobra nenhuma decisão em aberto nem nada assumido em silêncio.
 - Nunca troque uma pergunta por uma suposição. Decisões secundárias (texto exato de uma mensagem dentro do padrão, ordem de campos sem regra) você decide e lista em **Suposições**.
 - Se aparecer uma pergunta técnica ("guardar em cache?", "qual tabela?"), não decida: anote em **Para o planejamento técnico**.
 

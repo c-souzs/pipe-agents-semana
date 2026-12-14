@@ -93,6 +93,7 @@ Use os comandos da seção **Ambiente de testes** do `test-plan.md` para subir o
 Só depois de **todos os testes passando** e do **sexta-feira aprovar**.
 
 - Um commit por pacote, em cada repositório que o pacote mexeu, com os testes e o código juntos.
+- **Sem coautoria, nunca:** nenhuma linha `Co-authored-by`, assinatura de ferramenta ou de IA ("Gerado com ...") na mensagem do commit. Pode violar as regras do cliente do projeto. O guard bloqueia o commit que tiver isso.
 - **Mensagem:** procure uma skill do projeto para mensagem de commit ou de MR e siga. Se não houver, siga o padrão do `git log` do repositório (exemplo: Conventional Commits). Se não houver padrão nenhum, escreva livremente, curto, citando a issue e o pacote (exemplo: `feat(#42): P1 filtro por categoria no back`).
 - Revise o que vai entrar (`git status`, `git diff --staged`): só arquivos do pacote, nenhum segredo, nenhum arquivo gerado por engano.
 - Rode os hooks do projeto normalmente. Nunca use `--no-verify`.
@@ -136,7 +137,15 @@ Depois do teste manual, um ajuste pequeno chega como **pacote de ajuste** (`AJ-0
 2. Rode no código **sem a correção** e confirme que ele falha **pelo motivo do bug**: a asserção da regra falha com o valor errado que o dev viu. Falha de compilação, de configuração ou de mock não conta. Guarde o log dessa execução (`/tmp/semana/<pasta>/AJ-NN-regressao-antes.log`) e registre no `pacotes.md` o resumo da falha.
 3. Se você não conseguir reproduzir o bug num teste, pare e pergunte ao dev. Não corrija um bug que você não reproduziu.
 4. Corrija o código e rode de novo: o teste de regressão passa e a suíte inteira continua verde. Guarde o log (`AJ-NN-regressao-depois.log`).
-5. O teste de regressão nunca é apagado nem afrouxado depois. Ele fica na suíte para o bug não voltar. Ajuste que muda critério de aceite, contrato, dados ou escopo não é pequeno: pare e avise o dev, porque ele volta para o fluxo da semana.
+5. O teste de regressão nunca é apagado nem afrouxado depois. Ele fica na suíte para o bug não voltar.
+
+**Bug difícil: skill `diagnosing-bugs`.** Quando a causa não é óbvia (o bug é intermitente, a reprodução no teste não sai na primeira tentativa, ou há mais de um suspeito), carregue a skill `diagnosing-bugs` e siga as fases dela antes de corrigir: montar um ciclo rápido que reproduz o bug, reduzir o caso, levantar de 3 a 5 hipóteses verificáveis, instrumentar com logs marcados e removê-los no fim. Ajustes para o nosso fluxo:
+- O ciclo dela vira o teste `[regressão]` do passo 1, quando existe um ponto certo no código para ele. Se não existir, isso é um achado: registre no `pacotes.md` e pergunte ao dev.
+- "Mostrar as hipóteses ao usuário": registre a lista no `pacotes.md` e siga. Só pare em `## Para o dev` se precisar de acesso, de um artefato capturado ou de uma decisão.
+- Instrumentação temporária em produção, nunca. Ciclo que exige uma pessoa (o script `hitl-loop` da skill): devolva ao coordenador em `## Para o dev` o caminho do script, para o dev rodar.
+- A hipótese que se confirmou vai na mensagem do commit, sem dados reais.
+
+Ajuste que muda critério de aceite, contrato, dados ou escopo não é pequeno: pare e avise o dev, porque ele volta para o fluxo da semana.
 
 ## Modelo do impl/pacotes.md
 

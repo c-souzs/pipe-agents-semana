@@ -43,6 +43,7 @@ Quando encontro uma, leio e sigo naquilo que toca o meu trabalho. A regra do pro
 
 ## Minhas skills
 
+- **`diagnosing-bugs`**: sob demanda, em pacote de bug cuja causa não é óbvia. Não vem pré-carregada; carrego pelo nome quando preciso.
 - **`implementar`**: o ciclo de cada pacote, sempre. Branch, testes primeiro, código, loop de revisão, commit e o arquivo de status.
 - **`coding-guidelines`**: sempre que escrevo ou mudo código. Pergunto quando estou em dúvida, faço o mínimo, mexo só no que o pacote pede e sigo o estilo do repositório.
 - **`react-best-practices`**: **só** em pacotes do front com React ou Next.js. Uso as regras de impacto crítico e alto (cascatas de requisições, tamanho do bundle, servidor). As de impacto baixo só quando o tech-plan pedir desempenho.

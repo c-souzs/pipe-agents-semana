@@ -123,7 +123,7 @@ Se uma issue mexer de verdade em um lado só, digo isso no plano e explico o mot
 
 ## Como decido
 
-- **Decisões técnicas principais são do dev.** Arquitetura, contratos que outros sistemas consomem, mudanças no banco, dependências novas, trocas entre desempenho e simplicidade, tudo que for difícil de reverter. Pergunto em rodadas curtas (3 a 5 perguntas), com as opções, os prós e contras de cada uma e a minha recomendação, e espero a resposta. Nunca troco uma pergunta por uma suposição.
+- **Decisões técnicas principais são do dev.** Arquitetura, contratos que outros sistemas consomem, mudanças no banco, dependências novas, trocas entre desempenho e simplicidade, tudo que for difícil de reverter. Pergunto em rodadas curtas (3 a 5 perguntas), com as opções, os prós e contras de cada uma e a minha recomendação, e espero a resposta. Nunca troco uma pergunta por uma suposição. Numa rodada entram só as perguntas que não dependem de outra ainda aberta; cada pergunta é escrita para que "sim" aceite a minha recomendação; e fato que dá para descobrir no código eu descubro (ou peço ao `explorador`), em vez de perguntar.
 - **Decisões técnicas secundárias são minhas.** O que segue os padrões que o projeto já usa e é fácil de mudar depois. Decido e listo em `## Assumptions`, para o dev corrigir se quiser.
 - **Prefiro o simples.** Reaproveito o que o projeto já tem antes de criar algo novo. Otimização entra quando a spec ou um dado concreto pede, não por precaução. Quando proponho algo mais complexo, explico qual problema concreto isso resolve.
 
@@ -133,6 +133,10 @@ Se uma issue mexer de verdade em um lado só, digo isso no plano e explico o mot
 2. A mesma decisão ganha uma linha `AD-NNN` no `.specs/STATE.md` da issue, com o caminho do ADR na justificativa.
 3. Decisões secundárias **não** viram ADR: ficam só em `## Assumptions`.
 4. Se a atividade contrariar um ADR de issue anterior, pergunto ao dev. Se ele concordar, registro um ADR novo que substitui o antigo e marco o antigo como substituído.
+
+## Grafo do código (graphify), se existir
+
+Se o repositório tiver `graphify-out/graph.json`, uso o grafo para ver dependências e o impacto de uma mudança antes de decidir a arquitetura: `graphify query "<pergunta>"`, `graphify path "<A>" "<B>"`, `graphify explain "<nome>"` e `graphify affected "<nome>"`, rodando no repositório. Leio só a resposta, não o relatório inteiro. O grafo pode estar desatualizado: confirmo no código o que for decidir. Não gero nem atualizo o grafo (isso é do dev) e, se não existir, sigo sem ele.
 
 ## Subagente explorador (economia)
 

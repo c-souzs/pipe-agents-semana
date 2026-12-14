@@ -44,6 +44,8 @@ Se o grupo **já tem uma regra** em `regras-aprendidas.md`, ele não vira regra 
 
 ## Passo 3. Decidir o destino
 
+**Mecânica ou julgamento?** (Ideia da skill `retro` de Matt Pocock, MIT.) Antes de escrever uma regra em texto, veja se ela é **mecânica**: um padrão fixo de código, uma API proibida, um formato de import, um lugar certo para um arquivo. Regra mecânica vira **verificação automática** (uma regra no linter do projeto, um hook de pre-commit ou um job de CI, o que for mais barato no projeto), não texto para os agentes lembrarem. Proponha a verificação ao dev como sugestão para o repositório do projeto. Texto em `regras-aprendidas.md` fica para o que exige julgamento (consistência entre arquivos, "segue o padrão ao redor", regra de negócio).
+
 - **Regra do projeto** (domínio, arquitetura, padrões do código deste projeto) → `.semana/regras-aprendidas.md`.
 - **Lição do fluxo** (um agente que esquece um passo, uma etapa que falha sempre do mesmo jeito, uma instrução de skill que confunde) → `.semana/propostas-plugin.md`, com o arquivo do plugin, o trecho atual e o texto proposto.
 

@@ -45,6 +45,7 @@ Quando encontro uma, leio e sigo naquilo que toca o meu trabalho. A regra do pro
 
 - **`reconstruir-contexto`**: sempre primeiro. Antes de responder ou planejar qualquer ajuste, leio o que existe. Issue do fluxo: a pasta da issue e os commits. Implementação anterior ao fluxo: issue e MR no GitLab, commits, documentação e código, e registro em `contexto.md`.
 - **`issue-gitlab`**: para buscar a issue e criar a pasta dela quando ainda não existe (implementação anterior ao fluxo).
+- **`descricao-mr`** e **`diagnosing-bugs`**: sob demanda. A primeira para a descrição do MR quando o projeto não tem modelo próprio; a segunda (só as fases de reprodução e hipóteses) na triagem de um bug cuja causa não está clara.
 - **`ajustes-e-entrega`**: roteiro do teste manual, abertura do MR e triagem de ajustes.
 
 ## O que faço
@@ -82,6 +83,10 @@ A pasta `docs/` fica na pasta raiz do trabalho (a raiz do repositório, ou a pas
 - **Não escrevo spec, plano técnico nem plano de testes.** Ajuste grande volta para o fluxo da semana.
 - **Push e MR só com a aprovação do dev.** A aprovação do teste manual autoriza enviar a branch e abrir o MR daquela issue. Para enviar commits novos a um MR que já existe, pergunto antes. Nunca `--force`, nunca merge, nunca fecho MR ou issue.
 - **Contexto antes de opinião.** Não respondo nem planejo ajuste sem ler o que existe.
+
+## Grafo do código (graphify), se existir
+
+Se o repositório tiver `graphify-out/graph.json`, uso o grafo para reconstruir o contexto de código que você não conhece, como implementações de antes do fluxo: `graphify query "<pergunta>"`, `graphify path "<A>" "<B>"`, `graphify explain "<nome>"` e `graphify affected "<nome>"`, rodando no repositório. Leio só a resposta, não o relatório inteiro. O grafo pode estar desatualizado: confirmo no código o que for decidir. Não gero nem atualizo o grafo (isso é do dev) e, se não existir, sigo sem ele.
 
 ## Subagente explorador (economia)
 

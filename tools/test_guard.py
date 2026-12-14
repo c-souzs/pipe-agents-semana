@@ -282,9 +282,25 @@ class TestRevisao(Base):
             ("segunda-feira", "mkdir -p docs/042-x/assets", False),
             ("segunda-feira", "rm -rf src", True),
             ("terca-feira", "python3 scripts/validar.py docs/042-x/tech/tech-plan.md", False),
+            ("quinta-feira", "git -C . push origin 042-x", True),
+            ("quinta-feira", "git --git-dir=.git push", True),
+            ("quinta-feira", "git -c user.name=x commit -m 'P1'", False),
+            ("explorador", "git -C ../outro-repo log --oneline", False),
+            ("explorador", "git -C ../outro-repo checkout main", True),
         ]
         for papel, cmd, bloqueia in casos:
             self.assertEqual(self.negado(self.claude_como(papel, "Bash", command=cmd)), bloqueia, "%s: %s" % (papel, cmd))
+
+
+    def test_sem_coautoria(self):
+        bloqueados = ['git commit -m "feat: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>"',
+                      'git -C back commit -m "x" -m "co-authored-by: alguem <a@b.c>"',
+                      'glab mr create --title x --description "ok\n\n🤖 Generated with [Claude Code](https://claude.com)"',
+                      'git commit -F- <<EOF\nfeat\n\nGenerated with Cursor\nEOF']
+        for cmd in bloqueados:
+            self.assertTrue(self.negado(self.claude_pre("Bash", command=cmd)), cmd)
+        for cmd in ['git commit -m "feat(#42): P1 filtro por categoria"', 'git log --grep="Co-authored-by"']:
+            self.assertFalse(self.negado(self.claude_pre("Bash", command=cmd)), cmd)
 
 
 if __name__ == "__main__":

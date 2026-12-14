@@ -110,7 +110,7 @@ Diferenças em relação ao Claude Code:
 
 ## Bugs e aprendizado contínuo
 
-**Todo bug vira teste de regressão.** Um bug relatado (`/semana:iniciar bug issue 37: <o que aconteceu>`, ou encontrado no teste manual) passa pela triagem do Sábado, que registra a regra violada e os passos para reproduzir. O Quinta-feira escreve primeiro um teste que reproduz o bug e falha no código de hoje, pelo motivo do bug, no nível mais baixo que o pega (unitário ou integração). Só depois ele corrige. O Sexta-feira bloqueia a correção sem esse teste ou sem a prova de que ele falhava antes. Quando o bug é de regra de negócio que faltava na spec, ele volta ao fluxo, e o Quarta-feira inclui o teste `[regressão]` no plano.
+**Todo bug vira teste de regressão.** Um bug relatado (`/semana:iniciar bug issue 37: <o que aconteceu>`, ou encontrado no teste manual) passa pela triagem do Sábado, que registra a regra violada e os passos para reproduzir. O Quinta-feira escreve primeiro um teste que reproduz o bug e falha no código de hoje, pelo motivo do bug, no nível mais baixo que o pega (unitário ou integração). Só depois ele corrige. O Sexta-feira bloqueia a correção sem esse teste ou sem a prova de que ele falhava antes. Quando a causa não é óbvia, o Quinta-feira usa a skill `diagnosing-bugs`: primeiro monta um jeito rápido de reproduzir o bug, depois levanta hipóteses verificáveis e só então corrige. Quando o bug é de regra de negócio que faltava na spec, ele volta ao fluxo, e o Quarta-feira inclui o teste `[regressão]` no plano.
 
 **O fluxo aprende com o projeto**, em três arquivos na pasta raiz que vão para o git:
 - `.semana/licoes.md`: o Sábado registra uma linha por bug corrigido e, no fim de cada issue, os bloqueantes da revisão, as correções e os pedidos repetidos do dev e os problemas de processo.
@@ -118,6 +118,63 @@ Diferenças em relação ao Claude Code:
 - `.semana/propostas-plugin.md`: lições sobre o próprio fluxo, para levar a este repositório.
 
 Para consolidar, rode `/semana:retrospectiva` (no Cursor, `/retrospectiva`). A skill agrupa o que se repete (3 ocorrências, ou 1 se for grave), propõe regras concretas e grava só as que você aprovar. O arquivo tem um limite de 30 regras, para não pesar no contexto. O coordenador sugere a retrospectiva quando há 5 ou mais lições pendentes. Para transformar algo em regra na hora, diga no chat que aquilo deve "virar regra".
+
+## Commits e MRs sem coautoria
+
+Nenhum commit nem MR do fluxo leva linha de coautoria (`Co-authored-by`) ou assinatura de ferramenta de IA, porque isso pode ferir as regras do cliente de cada projeto.
+- As skills `implementar` e `ajustes-e-entrega` proíbem essas linhas.
+- O guard bloqueia `git commit`, `glab mr` e `gh pr` que as contenham. Essa regra não é configurável.
+- Desligue também a assinatura que o próprio Claude Code acrescenta, no `~/.claude/settings.json` (ou no `.claude/settings.json` do projeto):
+
+```json
+{
+  "attribution": { "commit": "", "pr": "" }
+}
+```
+
+O `includeCoAuthoredBy` antigo está obsoleto; use `attribution`. No Cursor, confira nas configurações dele se há assinatura automática em commits e desligue. O guard vale nos dois.
+
+## Ferramentas opcionais recomendadas
+
+Não fazem parte do plugin. Cada dev instala na própria máquina, se quiser.
+
+**rtk: saída de comandos mais curta** ([rtk-ai/rtk](https://github.com/rtk-ai/rtk))
+
+O rtk resume a saída de `git`, testes, build e lint antes de o agente ler (por exemplo, só os testes que falharam). Isso ajuda principalmente o Quinta-feira, o Sexta-feira e o Explorador.
+- Comandos com saída para arquivo passam sem alteração, então os logs em `/tmp/semana/` continuam completos.
+- O guard continua decidindo antes e mascarando depois.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | RTK_EDITION=oss sh
+rtk init -g                     # Claude Code (precisa do jq)
+rtk init -g --agent cursor      # Cursor
+```
+
+- Use a edição `oss` (Apache-2.0).
+- Não ative o `rtk proxy` nem as pipelines, porque elas passam o tráfego com o modelo por outro processo.
+- A telemetria vem desligada; deixe assim.
+- `rtk gain` mostra a economia.
+
+**graphify: grafo do código** ([Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify))
+
+Gera localmente um grafo de chamadas, imports e dependências. O Terça-feira, o Sexta-feira, o Sábado e o Explorador consultam o grafo quando ele existe (`graphify query`, `path`, `explain` e `affected`). Só você gera o grafo; os agentes só leem.
+
+```bash
+uv tool install graphifyy
+cd <repositório>
+GRAPHIFY_BACKEND=none graphify extract . --code-only   # só código, nada sai da máquina
+echo "graphify-out/" >> .git/info/exclude              # fora do git, sem mexer no .gitignore do projeto
+graphify update .                                      # depois de um git pull, para atualizar
+```
+
+- Use sempre `--code-only` com `GRAPHIFY_BACKEND=none`. Sem isso, documentos e imagens vão para um modelo externo.
+- **Não** rode `graphify install` nem `graphify claude install`. Eles ligam um modo que desvia todas as leituras dos agentes para o grafo, e isso briga com a leitura por pacote do fluxo.
+- As consultas ficam registradas em `~/.cache/graphify-queries.log`. Para desligar: `GRAPHIFY_QUERY_LOG_DISABLE=1`.
+
+**Avaliadas e não recomendadas**
+- `context-mode`: roda comandos fora do terminal do agente, escapando do guard. Também guarda a saída bruta num banco local e não suporta o Cursor.
+- `headroom`: é um proxy de todo o tráfego com o modelo, comprime com perda e vem com telemetria ligada.
+- O plugin `ponytail`: as ideias úteis dele já estão nas skills. O plugin em si muda o comportamento de todos os subagentes.
 
 ## Uso de skills pelos agentes
 
@@ -188,6 +245,7 @@ Antes de usar no dia a dia, rode o fluxo inteiro numa issue pequena e confira:
 - [ ] As saídas de testes vão para `/tmp/semana/` e o `## Estado` dos agentes fica curto.
 - [ ] Feche a sessão no meio de uma etapa e rode o comando de novo: a retomada usa o `handoff.md`.
 - [ ] No Cursor: um comando liberado pelo guard ainda pede a sua aprovação quando deveria pedir, e o guard bloqueia `cat .env` dentro de um subagente.
+- [ ] Os commits e o MR saem sem linha de coautoria nem assinatura de IA.
 - [ ] No fim, o Sábado registra as lições em `.semana/licoes.md`.
 
 Anote o que falhar e traga para este repositório.

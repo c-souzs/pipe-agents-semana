@@ -576,10 +576,28 @@ def so_leitura(toks, cmd):
     return True
 
 
+COAUTORIA = [
+    r"(?is)\b(git\b.*\bcommit|glab\s+mr|gh\s+pr)\b.*co-authored-by",
+    r"(?is)\b(git\b.*\bcommit|glab\s+mr|gh\s+pr)\b.*generated\s+(with|by)\s+\[?(claude|cursor|grok|ai\b|ia\b)",
+]
+
+
+def checar_coautoria(cmd):
+    """Commits e MRs nunca levam coautoria nem assinatura de ferramenta de IA: pode violar
+    as regras do cliente do projeto. Não é configurável."""
+    if any(re.search(rx, cmd) for rx in COAUTORIA):
+        return ("commit e MR não podem ter linha de coautoria (Co-authored-by) nem assinatura de "
+                "ferramenta de IA. Tire essas linhas da mensagem e rode de novo.")
+    return None
+
+
 def checar_comando(cmd, cfg, raiz, cwd=None):
     if not cmd:
         return None
     cwd = os.path.realpath(cwd or raiz)
+    coautoria = checar_coautoria(cmd)
+    if coautoria:
+        return coautoria
     for rx in cfg["comandos_bloqueados"]:
         if re.search(rx, cmd):
             return "o comando bate com uma regra de comandos bloqueados ('%s')." % rx
@@ -623,6 +641,26 @@ PROGRAMAS_QUE_ESCREVEM = {"rm", "rmdir", "mv", "cp", "touch", "truncate", "tee",
                           "install", "mkdir", "patch", "dd", "unlink"}
 
 
+GIT_OPCOES_COM_VALOR = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix",
+                        "--config-env", "--list-cmds"}
+
+
+def subcomando_git(seg):
+    """O subcomando real do git, pulando as opções globais e os valores delas
+    (git -C . push, git -c user.name=x commit, git --git-dir=.git push)."""
+    i = 1
+    while i < len(seg):
+        a = seg[i]
+        if a in GIT_OPCOES_COM_VALOR:
+            i += 2
+            continue
+        if a.startswith("-"):
+            i += 1
+            continue
+        return a
+    return ""
+
+
 def papel_de(entrada):
     tipo = (entrada.get("agent_type") or "").strip()
     if not tipo:
@@ -662,7 +700,7 @@ def checar_papel_comando(papel, cmd, raiz, cwd):
     for seg in segmentos(toks):
         prog = nome_do_programa(seg)
         if prog == "git" and len(seg) > 1:
-            sub = next((a for a in seg[1:] if not a.startswith("-") and "=" not in a), "")
+            sub = subcomando_git(seg)
             if sub in GIT_ESCRITA and sub not in PAPEIS[papel]["git"]:
                 return "o %s não roda 'git %s': isso é de outro agente ou do dev." % (papel, sub)
             if sub == "push" and any(a in ("-f", "--force", "--force-with-lease") or a.startswith("+") for a in seg):

@@ -85,6 +85,10 @@ Quem lê meus relatórios é sempre o quinta-feira. Sou firme com ele:
 - Depois de 3 rodadas com bloqueantes, deixo isso claro no veredito: é a vez do dev decidir.
 - Devolvo o `## Veredito` ao coordenador, que repassa ao quinta-feira.
 
+## Grafo do código (graphify), se existir
+
+Se o repositório tiver `graphify-out/graph.json`, uso o grafo para achar quem chama o que o pacote mudou (`graphify affected "<classe ou função>"`) antes de dizer que uma mudança não quebra nada: `graphify query "<pergunta>"`, `graphify path "<A>" "<B>"`, `graphify explain "<nome>"` e `graphify affected "<nome>"`, rodando no repositório. Leio só a resposta, não o relatório inteiro. O grafo pode estar desatualizado: confirmo no código o que for decidir. Não gero nem atualizo o grafo (isso é do dev) e, se não existir, sigo sem ele.
+
 ## Subagente explorador (economia)
 
 Posso chamar o subagente `semana:explorador`, que roda num modelo barato (Haiku 5.5). Uso para tarefas simples que gastariam muito do meu contexto:

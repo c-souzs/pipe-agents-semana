@@ -72,3 +72,23 @@ For multi-step tasks, state a brief plan:
 ```
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+## 5. The Smallest Complete Change
+
+**Read first, then take the first rung that fully works.** (Adapted from Ponytail, MIT.)
+
+Before writing, read the task and the code it touches, and list every place the change must reach: callers, tests, fixtures, config, exports. That is the scope. Then take the first option that fully works:
+
+1. Does it need to exist? Skip what nobody asked for, and say so in one line.
+2. Already in this codebase (a helper, component, service, pattern)? Reuse it the way the surrounding code does.
+3. Standard library or platform feature? Use it, unless the project has its own. A house component beats a native widget.
+4. An installed dependency? Use it. Never add a dependency for a few lines.
+5. Can it be one line a reader gets at a glance? One line.
+6. Otherwise: the minimum code that works.
+
+- Be lazy about the solution, never about the change: finish every caller, test and fixture the change breaks.
+- **Bug fix:** before editing, search every caller of the function you touch, and fix the root cause once in the shared code, not in one caller.
+- Code you move or merge keeps its validation and error handling.
+- Between options of equal size, take the one that is correct on edge cases.
+- **Never cut:** validation at trust boundaries, error handling that prevents data loss, security, accessibility, anything the spec or plan asks for.
+- Keep the structure the project already has: its layers, interfaces and conventions. The tech plan and the project rules win over this section.
