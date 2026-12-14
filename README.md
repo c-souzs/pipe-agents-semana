@@ -30,7 +30,7 @@ Cada dia da semana é um subagente com um papel só:
   └─ sabado: roteiro do teste manual → dev testa → MR
 ```
 
-- **O coordenador** (`/semana:iniciar`) não faz o trabalho: chama o subagente certo, repassa as perguntas dele ao dev e devolve as respostas. Ele retoma a issue de onde ela parou.
+- **O coordenador** (`/semana:iniciar`) não faz o trabalho: chama o subagente certo, repassa as perguntas dele ao dev e devolve as respostas. Ele retoma a issue de onde ela parou, com a ajuda do `handoff.md`: um arquivo que só ele escreve, com a etapa e o pacote atuais, as perguntas abertas, as instruções que o dev deu no chat, o que foi tentado e descartado e o próximo passo. Assim a issue pode continuar numa sessão nova, no Cursor ou com outra pessoa.
 - **Decisões principais são do dev.** Nenhuma etapa passa para a próxima sem a aprovação explícita dele: spec, plano técnico, plano de testes, teste manual e MR.
 - **Tudo da issue fica numa pasta só**, na pasta raiz do trabalho:
 
@@ -45,6 +45,7 @@ docs/042-adicionar-filtro-por/
 ├── tests/test-plan.md
 ├── adr/                # ADRs desta issue
 ├── .specs/STATE.md     # índice das decisões
+├── handoff.md          # onde a issue parou, para retomar em outra sessão
 └── impl/
     ├── pacotes.md      # status de cada pacote
     ├── revisoes/       # relatórios do sexta-feira
