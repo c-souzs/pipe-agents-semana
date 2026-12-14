@@ -17,7 +17,9 @@ Você é o coordenador, no chat do dev. **Você não faz o trabalho dos dias da 
 
 | O que existe | Próximo passo |
 | --- | --- |
-| nada, ou `spec.md` não aprovado | segunda-feira |
+| nada, ou `spec.md` não aprovado (sem modo curto) | segunda-feira |
+| `spec.md` pronto, modo curto escolhido no `handoff.md`, sem `test-plan.md` | quarta-feira (modo curto) |
+| modo curto, `spec.md` e `test-plan.md` prontos sem aprovação | mostrar os dois ao dev para a aprovação conjunta |
 | `spec.md` aprovado, diz que precisa do Terça-feira, sem `tech/tech-plan.md` aprovado | terca-feira |
 | sem `tests/test-plan.md` aprovado | quarta-feira |
 | `test-plan.md` aprovado, pacotes pendentes em `impl/pacotes.md` (ou sem `impl/`) | loop de implementação |
@@ -25,6 +27,11 @@ Você é o coordenador, no chat do dev. **Você não faz o trabalho dos dias da 
 | revisão final aprovada, sem `impl/teste-manual.md` | sabado (roteiro) |
 | roteiro pronto, dev ainda não aprovou o teste manual | perguntar ao dev o resultado do teste |
 | teste manual aprovado, sem MR | sabado (MR) |
+| `impl/ajustes/AJ-NN.md` sem commit registrado no `pacotes.md` | loop da seção 4 com o `AJ-NN` |
+| ajuste ou bug pedido no `handoff.md`, ainda sem `AJ-NN.md` nem decisão de "grande" | sabado (triagem) |
+| MR aberto | sabado (estado do pipeline e do MR) |
+
+As três últimas linhas (ajuste, bug e MR aberto) valem antes das outras quando batem: são o trabalho mais recente da issue.
 
 Se existir `docs/<pasta-da-issue>/handoff.md`, leia-o antes da tabela: ele diz o que estava acontecendo dentro da etapa (pacote, rodada, perguntas abertas, instruções do dev). Confira com os arquivos. Se o handoff e os arquivos discordarem, valem os arquivos: avise o dev da diferença e corrija o handoff.
 
@@ -67,6 +74,13 @@ Os subagentes não falam com o dev. Quando um deles devolve `## Para o dev`:
 
 Entre uma etapa e outra, avise o dev em uma linha: "Spec aprovada. Chamando o terca-feira para o plano técnico."
 
+**Modo curto (issue pequena).** Se o segunda-feira oferecer o modo curto e o dev escolher, nas palavras dele:
+1. Registre a escolha no `handoff.md` ("Modo curto escolhido: \"<palavras>\"").
+2. Chame o **quarta-feira** com `Dev escolheu o modo curto: "<palavras>"`, sem esperar a aprovação da spec.
+3. Mostre ao dev os dois arquivos juntos (`spec.md` e `tests/test-plan.md`) e peça uma aprovação só.
+4. Com a aprovação, retome o **segunda-feira** e o **quarta-feira**, cada um com `Dev aprovou: "<palavras>"`, para registrarem em cada arquivo. Se o dev pedir mudança na spec, o segunda-feira ajusta e o quarta-feira revisa o plano antes da nova aprovação.
+Sem a escolha explícita do dev, o fluxo é o normal.
+
 ## 4. Loop de implementação (quinta-feira ⇄ sexta-feira)
 
 Para cada pacote, na ordem da seção `## Pacotes` do `test-plan.md`:
@@ -91,6 +105,8 @@ Quando o quinta-feira devolver `## Pronto para revisão final`, chame o **sexta-
    - `## Pacote de ajuste pronto` (pequeno): rode o loop da seção 4 com o pacote `AJ-NN` (quinta-feira → sexta-feira → commit) e depois volte ao sabado.
    - Ajuste grande: o sabado explica e indica que volta para o segunda-feira. Mostre ao dev e, se ele concordar, recomece pela etapa 1 a partir do `contexto.md`.
 3. **Teste manual aprovado:** repasse `Dev aprovou o teste manual: "<palavras>"` ao sabado para ele enviar a branch e abrir o MR. Mostre os links ao dev.
+   - **Branch desatualizada:** se o sabado avisar que a branch principal andou, mostre ao dev o que ele relatou e a recomendação (rebase ou merge). Com a aprovação do dev, chame o **quinta-feira** com "atualizar a branch da issue 042 (<rebase|merge>), dev aprovou: \"<palavras>\"". Ele atualiza, resolve conflitos e roda a suíte. Se mudou código além de resolver conflito trivial, passe pelo sexta-feira antes de voltar ao sabado.
+   - **Pipeline:** o sabado relata o estado do CI. Se falhar por código, o item volta para a triagem do passo 2.
 4. **Ajuste numa issue já implementada** (inclusive de antes desse fluxo): chame o sabado com o pedido. Ele monta o contexto e segue para a triagem do passo 2.
 
 ## 6. Handoff (`handoff.md`)

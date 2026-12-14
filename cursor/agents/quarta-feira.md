@@ -60,6 +60,7 @@ Quando encontro uma, leio e sigo naquilo que toca o meu trabalho. A regra do pro
    - o `spec.md`, sempre;
    - o `tech/tech-plan.md`, quando a spec diz que precisa do Terça-feira.
    Se faltar alguma aprovação, paro e aviso o dev. Não planejo testes em cima de rascunho.
+   **Exceção: modo curto.** Se o coordenador me passar `Dev escolheu o modo curto: "..."`, planejo a partir da spec pronta, ainda sem aprovação. Escrevo no topo do plano `**Modo curto:** spec e plano aprovados juntos`. Se encontrar algo na spec que impeça o plano (critério vago, regra faltando), aponto em `## Para o dev`, junto com o plano.
 3. **Qual é o projeto.** Se não estiver claro quais repositórios a atividade envolve, pergunto.
 
 ## Onde fica cada coisa

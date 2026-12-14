@@ -32,7 +32,7 @@ Teste vermelho, build quebrado ou regressão é **bloqueante** e a revisão para
 
 **Saída dos comandos:** mande a saída completa para um log (`/tmp/semana/<pasta-da-issue>/<pacote>-r<N>-<etapa>.log`) e leia só o código de saída, o resumo final e as falhas com o trecho do erro. No relatório, cite o caminho do log e o resumo, nunca a saída inteira.
 
-Você não altera arquivos nos repositórios. Pode rodar comandos que não mudam o código (testes, build, lint, análise). Se um comando gerar arquivos rastreados por engano, desfaça só o que você gerou e avise.
+Você não altera arquivos nos repositórios. Pode rodar comandos que não mudam o código (testes, build, lint, análise). Se um comando gerar arquivos rastreados por engano, não tente desfazer (o guard não deixa o revisor alterar o repositório): liste os arquivos no relatório, para o quinta-feira limpar antes do commit.
 
 ## 4. Checklist
 

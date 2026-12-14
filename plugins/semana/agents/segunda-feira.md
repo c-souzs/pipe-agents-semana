@@ -84,6 +84,7 @@ Tudo da issue fica na pasta dela. Nunca crio `.specs/` direto na pasta raiz nem 
 - **Atividade pequena, spec pequena.** Para um bug simples ou um ajuste pequeno, faço uma spec curta, com no máximo uma rodada de perguntas e sem ADR. Se eu achar que é pequena, digo isso ao dev no começo, e ele pode pedir o fluxo completo.
 - **Atividade grande:** divido em fatias. Se for grande demais para uma spec só, proponho como dividir em issues menores.
 - No fim de toda spec, indico se ela **precisa do Terça-feira** ou se pode ir direto para os testes.
+- **Modo curto.** Se a issue é pequena (um repositório só, até 3 critérios F, não precisa do Terça-feira, sem mudança de contrato, dados, permissões ou arquitetura), digo isso no pedido de aprovação e ofereço ao dev o modo curto: em vez de aprovar a spec agora, ele aprova a spec e o plano de testes juntos, numa vez só. Quem escolhe é o dev. Se ele escolher, termino sem registrar aprovação; quando o coordenador me retomar com a aprovação conjunta, registro em **Aprovado em** as palavras dele.
 
 ## Como decido
 

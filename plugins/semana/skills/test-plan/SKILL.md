@@ -11,7 +11,7 @@ Arquivo: `docs/<NNN>-<palavras>/tests/test-plan.md`, na pasta da issue.
 
 ## 1. Ler as fontes
 
-1. `spec.md`: critérios funcionais **F1, F2...**, regras de negócio, casos de borda. Precisa estar **Aprovada**.
+1. `spec.md`: critérios funcionais **F1, F2...**, regras de negócio, casos de borda. Precisa estar **Aprovada**, exceto no **modo curto**, quando o dev escolheu aprovar a spec e o plano juntos (o coordenador avisa).
 2. `tech/tech-plan.md` (se existir): critérios técnicos **T1 [back], T2 [front]...**, contrato da API em `## Surface`, mudanças em `## Shape`, regras em `## Project rules`. Precisa estar aprovado. Se a spec diz que não precisa do Terça-feira, não existe `tech/`, e você trabalha só com os critérios F.
 3. `issue.md` e `assets/`: telas e mensagens esperadas.
 4. ADRs da issue em `adr/`.
@@ -26,6 +26,7 @@ Para cada repositório que a issue toca, descubra lendo o projeto (não pergunte
 | Onde ficam os testes e como se chamam | `src/test/java/...`, `*Test.java`, `__tests__/`, `*.test.ts(x)`, `*.spec.ts(x)` |
 | **Já existe teste de integração?** | **back:** `@SpringBootTest`, `@WebMvcTest`, `@DataJpaTest`, `MockMvc`, `WebTestClient`, Testcontainers, `*IT.java`, `src/integrationTest/`, perfil de teste com banco. **front:** testes de componente com Testing Library que renderizam página ou fluxo, MSW ou mock de API, Cypress ou Playwright |
 | Como rodar | scripts do `package.json`, `mvn test`, `./gradlew test`, README, CI (`.gitlab-ci.yml`) |
+| **Dependências para rodar** | o que precisa estar de pé para os testes e para a aplicação: banco, fila, cache, outros serviços. Procure `docker-compose.yml`/`compose.yaml`, Testcontainers, perfis de teste (`application-test.yml`), seeds e scripts do README. Anote o comando que sobe, o que derruba e se depende de um arquivo protegido (como `.env`): o guard deixa o programa usar o arquivo com `--env-file`, mas o agente nunca lê o conteúdo |
 | Regras do projeto para testes | skills do projeto (`.claude/skills/`, `.agents/skills/` do repositório e da pasta raiz, e as de `~/.claude/skills/` que citam o projeto), `CLAUDE.md`, `AGENTS.md`, regras de cobertura do Sonar, padrões de nome |
 
 **Regra dos testes de integração (decidida pelo dev):**
@@ -35,7 +36,7 @@ Para cada repositório que a issue toca, descubra lendo o projeto (não pergunte
 - A decisão é **por repositório**: o back pode ter integração e o front não, e vice-versa.
 - Se um repositório não tiver **nenhum** teste, diga isso ao dev antes de continuar.
 
-Registre o que encontrou na seção **Ambiente de testes**, citando os arquivos que comprovam (exemplo: "`ProdutoControllerIT.java` usa `@SpringBootTest` + Testcontainers").
+Registre o que encontrou na seção **Ambiente de testes**, citando os arquivos que comprovam (exemplo: "`ProdutoControllerIT.java` usa `@SpringBootTest` + Testcontainers"). Inclua os comandos para subir e derrubar as dependências: o quinta-feira usa esses comandos para rodar os testes, e o sábado, para o roteiro do teste manual. Nunca aponte para banco ou serviço de produção. Se não der para descobrir como subir algo, pergunte ao dev.
 
 ## 3. Que testes entram (e quais não entram)
 
@@ -112,6 +113,8 @@ O implementador (quinta-feira) trabalha **um pacote por vez**: escreve os testes
 | --- | --- | --- | --- | --- | --- |
 | back | JUnit 5 + Mockito | `src/test/java` | sim | `ProdutoControllerIT.java` (`@SpringBootTest`) | `./mvnw test` |
 | front | Vitest + Testing Library | `src/**/__tests__` | não | nenhum teste de página ou fluxo encontrado | `npm test` |
+
+**Dependências:** banco PostgreSQL via `docker compose --env-file .env up -d db` (derrubar: `docker compose down`). Integração do back usa Testcontainers (sobe sozinho, precisa do Docker rodando). Front não precisa de nada.
 
 ## Cobertura dos critérios
 

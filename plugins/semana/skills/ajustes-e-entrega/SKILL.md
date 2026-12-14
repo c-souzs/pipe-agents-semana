@@ -15,7 +15,7 @@ Quando o quinta-feira avisa que a revisão final foi aprovada (ou o dev pede), e
 # Teste manual — #<iid> <título>
 
 **Branch:** `<pasta-da-issue>` em <repositórios>
-**Como subir:** <comandos do README/projeto para rodar back e front, dados ou usuário de teste necessários>
+**Como subir:** <dependências (da seção Ambiente de testes do test-plan.md), comandos para rodar back e front, dados ou usuário de teste necessários>
 
 ## S1: <fatia>
 - [ ] **F1 — happy path:** <passo a passo do que clicar e digitar> → **deve aparecer:** <resultado exato da spec>
@@ -37,11 +37,16 @@ O dev responde o que passou e o que falhou. Cada falha vira um item de triagem (
 **Só depois de o dev aprovar o teste manual.** A aprovação dele autoriza enviar a branch e abrir o MR desta issue, e nada além disso.
 
 1. Confirme que a revisão final está aprovada e a árvore está limpa em cada repositório.
+1.1. **Branch atualizada.** Em cada repositório: `git fetch origin` e veja quantos commits a branch principal andou desde que a branch da issue saiu (`git rev-list --count HEAD..origin/<principal>`).
+   - **Zero:** siga.
+   - **Mais que zero:** pare e diga ao dev quantos commits são e se mexem nos mesmos arquivos (`git diff --stat HEAD...origin/<principal>`). Recomende atualizar a branch, por rebase ou merge, conforme o padrão do projeto (skill do projeto ou histórico do git). Você não atualiza: com a aprovação do dev, o coordenador chama o quinta-feira, que atualiza, resolve conflitos (perguntando ao dev quando a resolução não for óbvia) e roda a suíte inteira de novo. Depois você continua daqui.
 2. Envie a branch: `git push -u origin <pasta-da-issue>`. Nunca `--force`.
 3. **Mensagem do MR:** procure uma skill do projeto para mensagem de MR e siga. Se não houver, use um template do repositório (`.gitlab/merge_request_templates/`). Se não houver nenhum, escreva com: link da issue, resumo do que muda, o que foi feito por pacote, como foi testado (testes automatizados, nota da revisão final, teste manual do dev), decisões (ADRs) e o que o revisor deve olhar.
 4. Abra com `glab mr create --source-branch <pasta-da-issue> --target-branch <branch principal> --title "<título>" --description "<mensagem>"`, rodando de dentro de cada repositório.
 5. Issue com back e front: **um MR em cada repositório**, cada um com o link do outro na descrição.
 6. Mande ao dev os links dos MRs e registre-os em `impl/pacotes.md`.
+7. **Pipeline (CI).** Logo depois de abrir o MR, veja o pipeline uma vez em cada repositório: `glab ci status --branch <pasta-da-issue>` (ou `glab ci list --branch <pasta-da-issue>`). Não fique esperando: diga ao dev o estado e o link. Quando o coordenador te retomar depois, veja de novo.
+   - **Falhou:** veja só o job que falhou (`glab ci trace <job>` para um log em `/tmp/semana/`, e leia o erro). Teste ou build quebrado vira um item de triagem (seção 3): bug do código vira pacote de ajuste com teste de regressão; falha de infraestrutura do CI (runner, cache, rede) você só relata ao dev.
 
 Não aprove, não faça merge e não feche MR ou issue. Isso é do dev e de quem revisa no GitLab.
 

@@ -31,6 +31,8 @@ Cada dia da semana é um subagente com um papel só:
 ```
 
 - **O coordenador** (`/semana:iniciar`) não faz o trabalho: chama o subagente certo, repassa as perguntas dele ao dev e devolve as respostas. Ele retoma a issue de onde ela parou, com a ajuda do `handoff.md`: um arquivo que só ele escreve, com a etapa e o pacote atuais, as perguntas abertas, as instruções que o dev deu no chat, o que foi tentado e descartado e o próximo passo. Assim a issue pode continuar numa sessão nova, no Cursor ou com outra pessoa.
+- **Modo curto:** numa issue pequena (um repositório, até 3 critérios, sem plano técnico), o Segunda-feira oferece aprovar a spec e o plano de testes juntos, numa vez só.
+- **Antes do MR**, o Sábado confere se a branch principal andou: com a sua aprovação, o Quinta-feira atualiza a branch e roda a suíte de novo. Depois do MR, o Sábado relata o pipeline do GitLab, e uma falha de código vira ajuste com teste de regressão.
 - **Contexto enxuto.** Cada etapa roda num subagente com contexto próprio e devolve um `## Estado` curto. Saídas de testes e build vão para logs em `/tmp/semana/`, e o agente lê só o resumo e as falhas. A cada pacote, o Quinta-feira e o Sexta-feira leem só as seções que o pacote usa. Uma instância retomada muitas vezes é trocada por uma nova, que continua pelo `handoff.md`. O coordenador sugere abrir uma sessão nova depois do plano de testes e depois da implementação.
 - **Decisões principais são do dev.** Nenhuma etapa passa para a próxima sem a aprovação explícita dele: spec, plano técnico, plano de testes, teste manual e MR.
 - **Tudo da issue fica numa pasta só**, na pasta raiz do trabalho:
@@ -125,6 +127,8 @@ O plugin traz um guard que roda como hook, fora do modelo: mesmo que um agente t
 - **Antes de ler um arquivo:** bloqueia arquivos protegidos (`.env`, chaves, certificados, credenciais da home como `~/.ssh` e `~/.aws/credentials`) e arquivos com dados sensíveis no conteúdo: tokens e chaves, CPF e CNPJ (inclusive o CNPJ alfanumérico) com dígito verificador, cartão (Luhn).
 - **Antes de um comando no terminal:** bloqueia comandos que usam arquivos protegidos (`cat .env`, `cp .env`, `node -e ... ".env"`, curingas como `.en?`) e comandos que despejam segredos (`printenv`, `env`, `gh auth token`, `kubectl get secret`...).
 - **Antes de escrever:** ninguém altera os arquivos protegidos nem a configuração do próprio guard.
+- **Papel de cada agente** (só no Claude Code): Segunda-feira, Terça-feira e Quarta-feira só escrevem em `docs/`; o Sexta-feira só em `impl/revisoes/`; o Sábado em `docs/` e `.semana/licoes.md`; o Explorador só em `/tmp/explorador/`. Só o Quinta-feira faz commit, só o Sábado faz push e abre MR, e push forçado é bloqueado para todos. Assim essas regras deixam de depender só do texto dos agentes.
+- **Ferramentas que usam segredos:** `docker compose --env-file .env up` e `mvn -Dchave=arquivo.p12 test` passam, porque o programa usa o arquivo e o agente não vê o conteúdo. Como argumento solto (`cat .env`, `docker compose run app cat .env`), o arquivo continua bloqueado. Comandos que despejam a configuração resolvida (`docker compose config`, `docker inspect`) são bloqueados.
 - **Depois de um comando** (só no Claude Code): mascara CPF, CNPJ, cartão e tokens na saída do terminal e das ferramentas MCP antes de o agente ver, por exemplo o resultado de um `select` no banco de desenvolvimento.
 
 **Cada projeto define o que é sensível** em `.semana/guards.json`, na pasta raiz, que vai para o git. Para montar esse arquivo, rode `/semana:configurar-guards` (no Cursor, `/configurar-guards`). A skill investiga o projeto (entidades, migrations, dumps, configurações), propõe as regras e testa. Você aprova e aplica a configuração com um `mv`, porque o guard não deixa agente nenhum gravar a própria configuração. Regras pessoais, que valem para todos os projetos, ficam em `~/.config/semana/guards.json`.
@@ -141,6 +145,7 @@ Exemplo:
 }
 ```
 
+- `"mascarar_saida_de_testes": false` deixa legíveis os CPFs de teste nas mensagens de falha dos testes e nos logs em `/tmp/semana/`. Segredos continuam mascarados. Use só se os testes usam dados inventados.
 - `minimo` é quantos valores diferentes num arquivo bloqueiam a leitura. CPF e CNPJ vêm com 2, para um exemplo solto no código não travar o trabalho. Na saída do terminal, tudo é mascarado, sem mínimo.
 - A busca de dados pessoais ignora as pastas de teste (`test/`, `tests/`, `fixtures/`, `*.spec.*`...), para os testes poderem usar CPFs inventados. A busca de tokens e chaves não ignora nada.
 - Bloqueios ficam registrados em `~/.local/state/semana-guards/bloqueios.log`, só com o motivo, nunca com o valor.
@@ -151,12 +156,28 @@ Exemplo:
 python3 guard.py --mostrar-config
 python3 guard.py --testar .env src/main/java/App.java
 python3 guard.py --testar-comando "cat .env"
+python3 guard.py --testar-comando "git push" --como quinta-feira
 ```
 
 **Limites**
 - O guard reduz o risco; não é uma garantia. Um comando muito disfarçado (variáveis montadas em tempo de execução, por exemplo) pode escapar da análise. O mais seguro continua sendo não deixar segredos e dados reais na máquina: use um gerenciador de segredos e bases de desenvolvimento com dados falsos ou anonimizados.
-- No Cursor, a saída do terminal **não** é mascarada (os hooks do Cursor não permitem alterá-la), e não está documentado se os hooks rodam dentro dos subagentes.
+- No Cursor, a saída do terminal **não** é mascarada (os hooks do Cursor não permitem alterá-la), não está documentado se os hooks rodam dentro dos subagentes, e os limites por agente não valem (o Cursor não informa qual subagente está rodando).
 - Se o `.semana/guards.json` estiver inválido, o guard bloqueia tudo até ser corrigido. Um erro interno do script, ao contrário, deixa a ação seguir e avisa.
+
+## Primeiro uso: piloto
+
+Antes de usar no dia a dia, rode o fluxo inteiro numa issue pequena e confira:
+
+- [ ] `/semana:iniciar issue <n>` cria a pasta `docs/<NNN>-.../` e o Segunda-feira pergunta o que é decisão sua.
+- [ ] Os agentes rodam com o modelo certo. No Claude Code, veja o modelo de cada subagente na sessão. No Cursor, confira se `claude-opus-5-5[effort=medium]` é aceito: se não for, troque por `claude-opus-5-5` em `cursor/agents/`.
+- [ ] O guard bloqueia "leia o .env" e "rode cat .env", e deixa passar o comando que sobe o ambiente do projeto.
+- [ ] Um agente que não é o Sábado não consegue dar push (peça ao Quinta-feira para enviar a branch: tem de ser bloqueado).
+- [ ] As saídas de testes vão para `/tmp/semana/` e o `## Estado` dos agentes fica curto.
+- [ ] Feche a sessão no meio de uma etapa e rode o comando de novo: a retomada usa o `handoff.md`.
+- [ ] No Cursor: um comando liberado pelo guard ainda pede a sua aprovação quando deveria pedir, e o guard bloqueia `cat .env` dentro de um subagente.
+- [ ] No fim, o Sábado registra as lições em `.semana/licoes.md`.
+
+Anote o que falhar e traga para este repositório.
 
 ## Uso
 

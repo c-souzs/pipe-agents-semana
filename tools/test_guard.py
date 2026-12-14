@@ -213,5 +213,79 @@ class TestCli(Base):
         self.assertIn("regex inválida", r.stdout)
 
 
+class TestRevisao(Base):
+    def claude_como(self, papel, tool, **ti):
+        return self.hook("claude", {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": ti,
+                                    "cwd": self.proj, "agent_type": "semana:" + papel, "agent_id": "x"})
+
+    def test_programas_que_usam_segredos(self):
+        open(os.path.join(self.proj, "keystore.p12"), "w").close()
+        liberados = ["docker compose --env-file .env up -d", "docker-compose --env-file=.env up",
+                     "mvn -Dserver.ssl.key-store=keystore.p12 test", "./mvnw -Dkey=keystore.p12 verify",
+                     'grep -rn "com.empresa.api.key" src']
+        for cmd in liberados:
+            self.assertFalse(self.negado(self.claude_pre("Bash", command=cmd)), cmd)
+        bloqueados = ["docker compose --env-file .env config", "docker compose run app cat .env",
+                      "docker inspect app", "mvn help:effective-settings", "cat keystore.p12",
+                      "docker compose exec app cat /app/.env",
+                      "git log -p -- src/Cliente.key"]
+        for cmd in bloqueados:
+            self.assertTrue(self.negado(self.claude_pre("Bash", command=cmd)), cmd)
+
+    def test_mascaramento_em_saida_de_teste(self):
+        cpf = gerar_cpf(self.rnd)
+        saida = {"stdout": "expected <%s> but was <null>" % cpf, "stderr": "", "interrupted": False, "isImage": False}
+        ev = {"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {"command": "mvn test"},
+              "tool_response": saida}
+        self.assertIsNotNone(self.hook("claude", ev)[1], "padrão: mascara")
+        os.makedirs(os.path.join(self.proj, ".semana"))
+        with open(os.path.join(self.proj, ".semana/guards.json"), "w") as f:
+            json.dump({"mascarar_saida_de_testes": False}, f)
+        self.assertIsNone(self.hook("claude", ev)[1], "desligado: CPF de teste fica legível")
+        log = dict(ev, tool_input={"command": "tail -n 40 /tmp/semana/042/P1-testes.log"})
+        self.assertIsNone(self.hook("claude", log)[1], "log de teste também")
+        token = dict(ev, tool_response=dict(saida, stdout="token ghp_" + "b" * 36))
+        self.assertIsNotNone(self.hook("claude", token)[1], "segredo continua mascarado")
+        outro = dict(ev, tool_input={"command": "psql -c 'select cpf from cliente'"})
+        self.assertIsNotNone(self.hook("claude", outro)[1], "fora de teste continua mascarado")
+
+    def test_papeis_escrita(self):
+        doc = os.path.join(self.proj, "docs/042-x/spec.md")
+        codigo = os.path.join(self.proj, "src/App.java")
+        self.assertFalse(self.negado(self.claude_como("segunda-feira", "Write", file_path=doc, content="x")))
+        self.assertTrue(self.negado(self.claude_como("segunda-feira", "Edit", file_path=codigo, old_string="a", new_string="b")))
+        self.assertTrue(self.negado(self.claude_como("sexta-feira", "Write", file_path=doc, content="x")))
+        rel = os.path.join(self.proj, "docs/042-x/impl/revisoes/P1-r1.md")
+        self.assertFalse(self.negado(self.claude_como("sexta-feira", "Write", file_path=rel, content="x")))
+        self.assertFalse(self.negado(self.claude_como("quinta-feira", "Edit", file_path=codigo, old_string="a", new_string="b")))
+        self.assertFalse(self.negado(self.claude_como("sabado", "Write", file_path=os.path.join(self.proj, ".semana/licoes.md"), content="x")))
+        self.assertTrue(self.negado(self.claude_como("sabado", "Write", file_path=os.path.join(self.proj, ".semana/regras-aprendidas.md"), content="x")))
+        self.assertFalse(self.negado(self.claude_pre("Write", file_path=os.path.join(self.proj, ".semana/regras-aprendidas.md"), content="x")),
+                         "na conversa principal (retrospectiva) pode")
+
+    def test_papeis_comandos(self):
+        casos = [
+            ("explorador", "rg -n erro src | tee /tmp/explorador/busca.log", False),
+            ("explorador", "echo x > src/App.java", True),
+            ("explorador", "git checkout main", True),
+            ("explorador", "git log --oneline -n 5", False),
+            ("sexta-feira", "mvn test > /tmp/semana/042/P1-r1-testes.log 2>&1", False),
+            ("sexta-feira", "sed -i 's/a/b/' src/App.java", True),
+            ("sexta-feira", "git stash", True),
+            ("quinta-feira", "git commit -m 'P1'", False),
+            ("quinta-feira", "git push origin 042-x", True),
+            ("quinta-feira", "glab mr create --title x", True),
+            ("sabado", "git push -u origin 042-x", False),
+            ("sabado", "git push --force origin 042-x", True),
+            ("sabado", "git commit -m x", True),
+            ("sabado", "glab mr create --title x", False),
+            ("segunda-feira", "mkdir -p docs/042-x/assets", False),
+            ("segunda-feira", "rm -rf src", True),
+            ("terca-feira", "python3 scripts/validar.py docs/042-x/tech/tech-plan.md", False),
+        ]
+        for papel, cmd, bloqueia in casos:
+            self.assertEqual(self.negado(self.claude_como(papel, "Bash", command=cmd)), bloqueia, "%s: %s" % (papel, cmd))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

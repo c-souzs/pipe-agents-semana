@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 O guard da semana é um hook que roda **antes** de cada leitura de arquivo, escrita e comando de terminal dos agentes, e **depois** de cada comando (para mascarar o que sair). Ele não depende do modelo obedecer: quem bloqueia é a ferramenta.
 
+No Claude Code ele também impõe o papel de cada agente: onde cada um pode escrever (segunda, terça e quarta só em `docs/`; sexta só em `impl/revisoes/`; sábado em `docs/` e `.semana/licoes.md`; explorador só em `/tmp/explorador/`) e quais comandos de escrita do git cada um roda (só o quinta-feira faz commit; só o sábado faz push e abre MR; push forçado, nunca). Esses limites são do fluxo e não mudam por projeto.
+
 Ele já vem com padrões que valem para qualquer projeto (`.env`, chaves, tokens, CPF, CNPJ, cartão). Esta skill adapta o guard ao projeto, porque "dado sensível" muda de um sistema para outro: num sistema escolar é a matrícula e a data de nascimento do aluno; num de saúde, o prontuário; num de RH, o salário.
 
 Script do guard: `${CLAUDE_PLUGIN_ROOT}/skills/configurar-guards/scripts/guard.py` (no Cursor: `~/.agents/skills/configurar-guards/scripts/guard.py`). Nos passos abaixo ele aparece como `guard.py`.
@@ -43,9 +45,11 @@ Mostre ao dev, em grupos, com a sua recomendação e o motivo de cada item:
 
 1. **Arquivos protegidos** a acrescentar (globs).
 2. **Comandos bloqueados** a acrescentar (expressões regulares).
-3. **Detectores:** quais ligar ou desligar (`email`, `telefone`, `segredo_generico` vêm desligados) e o `minimo` de cada um. O `minimo` é quantos valores diferentes num arquivo bloqueiam a leitura. Na saída do terminal tudo é mascarado, sem mínimo.
-4. **Padrões do projeto** (`padroes_personalizados`): nome, regex, mínimo e, se houver, validação (`cpf`, `cnpj` ou `luhn`). Peça ao dev um exemplo **inventado** de cada formato para testar a regex.
-5. **Onde os dados de teste vivem** (`ignorar_dados_em`).
+3. **Programas que usam segredos** (`programas_que_usam_segredos`): ferramentas do projeto que recebem um arquivo protegido como opção (`--env-file .env`, `-Dchave=arquivo.p12`) para subir o ambiente ou rodar testes. Já vêm: docker compose, docker run, mvn, gradle. O programa usa o arquivo, e o agente não vê o conteúdo. Como argumento solto (`cat .env`), continua bloqueado.
+4. **Saída dos testes** (`mascarar_saida_de_testes`): vem `true`. Se o projeto valida CPF ou CNPJ e as mensagens de falha dos testes ficam ilegíveis com a máscara, proponha `false`: aí só segredos são mascarados na saída dos comandos de teste (`comandos_de_teste`) e nos logs em `/tmp/semana/`. Só faz sentido se os testes usam dados inventados.
+5. **Detectores:** quais ligar ou desligar (`email`, `telefone`, `segredo_generico` vêm desligados) e o `minimo` de cada um. O `minimo` é quantos valores diferentes num arquivo bloqueiam a leitura. Na saída do terminal tudo é mascarado, sem mínimo.
+6. **Padrões do projeto** (`padroes_personalizados`): nome, regex, mínimo e, se houver, validação (`cpf`, `cnpj` ou `luhn`). Peça ao dev um exemplo **inventado** de cada formato para testar a regex.
+7. **Onde os dados de teste vivem** (`ignorar_dados_em`).
 
 Espere a aprovação. Pergunte de novo se a resposta for ambígua.
 

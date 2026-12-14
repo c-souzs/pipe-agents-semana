@@ -35,6 +35,10 @@ Saída de comando é o que mais enche o contexto. Nunca deixe uma suíte, um bui
 3. Precisa de mais? Leia trechos do log com busca, nunca o arquivo inteiro. Log grande para filtrar é tarefa do `explorador`.
 4. No `pacotes.md` e no que devolve, cite o caminho do log e o resumo, não a saída.
 
+## Ambiente
+
+Use os comandos da seção **Ambiente de testes** do `test-plan.md` para subir o que os testes precisam (banco, serviços). Suba antes de rodar a suíte e derrube no fim do pacote, se foi você quem subiu. Nunca aponte para produção. Se o ambiente não subir, mande o log para `/tmp/semana/`, leia só o erro e, se não for algo do pacote, pare e avise o dev.
+
 ## 1. Branch
 
 - Nome: **o mesmo da pasta da issue**, sem prefixo. Exemplo: pasta `docs/042-adicionar-filtro-por/` → branch `042-adicionar-filtro-por`.
@@ -113,6 +117,15 @@ Quando o último pacote for aprovado e commitado:
    - **Bloqueantes:** corrija cada um seguindo as mesmas regras dos pacotes (testes congelados, nada fora do que foi apontado), rode os testes, faça **commits novos** na branch (nunca reescreva os commits dos pacotes; mensagem no padrão do projeto, citando a revisão final) e peça a rodada seguinte.
    - **Limite de 2 rodadas** na revisão final. Se a rodada 2 ainda tiver bloqueantes, pare e escreva ao dev o que ficou aberto.
 4. Devolva ao coordenador `## Implementação concluída` com um resumo curto para o dev: pacotes, commits por repositório, nota da revisão final e sugestões que ficaram de fora. O coordenador chama o sábado para o roteiro do teste manual.
+
+## Atualizar a branch (antes do MR)
+
+Só quando o coordenador pedir, com a aprovação do dev e o método (rebase ou merge):
+1. Árvore limpa; `git fetch origin`.
+2. Rebase (`git rebase origin/<principal>`) ou merge (`git merge origin/<principal>`), como o dev aprovou. Se a branch já foi enviada (MR aberto), só merge: rebase exigiria push forçado, que nenhum agente faz.
+3. Conflito: resolva só o que for óbvio (os dois lados mudaram coisas diferentes). Se a resolução exigir decidir o comportamento, pare e pergunte ao dev. Nunca descarte mudança da branch principal para fazer o seu código passar.
+4. Rode a suíte inteira, o build e o lint (saída nos logs de `/tmp/semana/`). Tudo verde antes de devolver.
+5. Devolva o que mudou: quantos commits entraram, conflitos e como foram resolvidos, resultado da suíte. Nunca faça push: quem envia é o sabado.
 
 ## Pacote de ajuste
 

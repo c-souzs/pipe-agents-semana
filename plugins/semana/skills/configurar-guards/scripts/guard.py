@@ -14,6 +14,7 @@ Uso pelo dev:
   python3 guard.py --verificar-config ARQUIVO  valida um guards.json
   python3 guard.py --testar ARQUIVO...         diz se a leitura seria bloqueada
   python3 guard.py --testar-comando "cat .env" diz se o comando seria bloqueado
+  python3 guard.py --testar-comando "git push" --como quinta-feira   idem, como um agente
 """
 import glob as globmod
 import json
@@ -41,6 +42,7 @@ PADROES = {
         "~/.ssh/**", "~/.aws/credentials", "~/.config/gh/hosts.yml",
         "~/.config/glab-cli/config.yml", "~/.docker/config.json", "~/.kube/config",
         "~/.gnupg/**", "~/.password-store/**",
+        "~/.m2/settings.xml", "~/.m2/settings-security.xml", "~/.gradle/gradle.properties",
     ],
     # Arquivos que o agente pode ler, mas não pode alterar (a própria proteção).
     "arquivos_somente_leitura": [
@@ -63,6 +65,26 @@ PADROES = {
         r"\baws\s+configure\s+(get|export-credentials)\b",
         r"\bgcloud\s+auth\s+(print-access-token|print-identity-token)\b",
         r"\bkubectl\s+(get|describe)\s+secrets?\b",
+        r"\bdocker(\s+compose|-compose)\b[^;&|]*\sconfig\b",
+        r"\bdocker\s+(container\s+)?inspect\b",
+        r"\bmvnw?\b[^;&|]*help:effective-settings",
+    ],
+    # Programas que podem RECEBER um arquivo protegido como valor de opção
+    # (--env-file .env, -Dchave=arquivo.p12): o programa usa o arquivo, o agente
+    # não vê o conteúdo. Como argumento solto (cat .env), continua bloqueado.
+    "programas_que_usam_segredos": [
+        "docker compose", "docker-compose", "docker run", "mvn", "mvnw", "gradle", "gradlew",
+    ],
+    # Na saída de comandos de teste (e dos logs em /tmp/semana/), dados pessoais
+    # são mascarados? Com false, só segredos (tokens e chaves) são mascarados,
+    # para mensagens de falha com CPF de teste continuarem legíveis.
+    "mascarar_saida_de_testes": True,
+    "comandos_de_teste": [
+        r"\b(mvnw?|gradlew?)\b[^;&|]*\b(test|verify|check)\b",
+        r"\b(npm|yarn|pnpm)\s+(run\s+)?test",
+        r"\b(jest|vitest|pytest|phpunit|rspec)\b",
+        r"\bgo\s+test\b",
+        r"/tmp/semana/",
     ],
     # Detecção de dados sensíveis no conteúdo. "minimo": quantos valores
     # diferentes bloqueiam a leitura de um arquivo (na saída de comandos, tudo é mascarado).
@@ -199,20 +221,23 @@ def ler_json(caminho):
 
 def validar_config(dados, origem):
     listas = ("arquivos_protegidos", "arquivos_somente_leitura", "comandos_bloqueados",
-              "ignorar_dados_em", "valores_permitidos")
+              "ignorar_dados_em", "valores_permitidos", "programas_que_usam_segredos", "comandos_de_teste")
     conhecidas = set(listas) | {"usar_padroes", "detectores", "padroes_personalizados", "versao",
-                                "descricao", "$comentario"}
+                                "descricao", "$comentario", "mascarar_saida_de_testes"}
+    if "mascarar_saida_de_testes" in dados and not isinstance(dados["mascarar_saida_de_testes"], bool):
+        raise ErroConfig("%s: 'mascarar_saida_de_testes' deve ser true ou false" % origem)
     for chave in dados:
         if chave not in conhecidas and not chave.startswith("_"):
             raise ErroConfig("%s: chave desconhecida '%s'" % (origem, chave))
     for chave in listas:
         if chave in dados and not (isinstance(dados[chave], list) and all(isinstance(x, str) for x in dados[chave])):
             raise ErroConfig("%s: '%s' deve ser uma lista de textos" % (origem, chave))
-    for rx in dados.get("comandos_bloqueados", []):
-        try:
-            re.compile(rx)
-        except re.error as e:
-            raise ErroConfig("%s: regex inválida em comandos_bloqueados '%s': %s" % (origem, rx, e))
+    for chave in ("comandos_bloqueados", "comandos_de_teste"):
+        for rx in dados.get(chave, []):
+            try:
+                re.compile(rx)
+            except re.error as e:
+                raise ErroConfig("%s: regex inválida em %s '%s': %s" % (origem, chave, rx, e))
     det = dados.get("detectores", {})
     if not isinstance(det, dict):
         raise ErroConfig("%s: 'detectores' deve ser um objeto" % origem)
@@ -237,10 +262,10 @@ def validar_config(dados, origem):
 
 def juntar(base, extra):
     if extra.get("usar_padroes") is False:
-        base = {k: ([] if isinstance(v, list) else {}) for k, v in base.items()}
+        base = {k: ([] if isinstance(v, list) else {} if isinstance(v, dict) else v) for k, v in base.items()}
         # a própria proteção nunca é desligada
         base["arquivos_somente_leitura"] = list(PADROES["arquivos_somente_leitura"])
-    out = {k: (list(v) if isinstance(v, list) else dict(v)) for k, v in base.items()}
+    out = {k: (list(v) if isinstance(v, list) else dict(v) if isinstance(v, dict) else v) for k, v in base.items()}
     for chave, valor in extra.items():
         if isinstance(valor, list) and chave in out:
             out[chave] = out[chave] + valor
@@ -252,6 +277,8 @@ def juntar(base, extra):
                 else:
                     atual.update(cfg)
                 out["detectores"][nome] = atual
+        elif chave == "mascarar_saida_de_testes":
+            out[chave] = valor
     return out
 
 
@@ -277,6 +304,8 @@ def carregar_config(raiz):
             validar_config(dados, caminho)
             cfg = juntar(cfg, dados)
             fontes.append(caminho)
+    if not cfg["mascarar_saida_de_testes"]:
+        cfg["ignorar_dados_em"] = cfg["ignorar_dados_em"] + ["/tmp/semana/**"]
     return cfg, fontes
 
 # ------------------------------------------------------------- caminhos
@@ -360,8 +389,8 @@ def resumo_bloqueio(por_nome):
     return motivos
 
 
-def mascarar(texto, cfg):
-    por_nome = achados(texto, cfg)
+def mascarar(texto, cfg, incluir_pessoais=True):
+    por_nome = achados(texto, cfg, incluir_pessoais)
     trechos = []
     for nome, (_, _, spans) in por_nome.items():
         for a, b in spans:
@@ -434,8 +463,12 @@ def checar_escrita(caminho, cfg, raiz):
 
 
 SEPARADORES = {";", "|", "||", "&&", "&", "(", ")", "\n"}
+REDIRECOES = {">", ">>", ">|", "&>", "&>>", ">&"}
 LEITURA_PURA = {"cat", "head", "tail", "less", "more", "grep", "rg", "jq", "ls", "wc", "diff", "stat", "file"}
-GIT_LEITURA = {"diff", "log", "show", "status", "blame"}
+GIT_LEITURA = {"diff", "log", "show", "status", "blame", "fetch", "rev-list", "rev-parse", "merge-base",
+               "branch", "ls-files", "grep", "describe", "symbolic-ref", "remote", "config"}
+GIT_ESCRITA = {"commit", "push", "checkout", "switch", "reset", "merge", "rebase", "stash", "clean",
+               "restore", "cherry-pick", "revert", "tag", "am", "apply", "pull", "rm", "mv", "add"}
 
 
 def tokens_do_comando(cmd):
@@ -445,26 +478,6 @@ def tokens_do_comando(cmd):
         return list(lex)
     except ValueError:
         return cmd.split()
-
-
-def candidatos(cmd, toks, cwd):
-    brutos = set(t for t in toks if t not in SEPARADORES)
-    for t in list(brutos):
-        if "=" in t:
-            brutos.add(t.split("=", 1)[1])
-    brutos.update(re.findall(r"[~\w./*?\[\]-]+", cmd))
-    out = set()
-    for t in brutos:
-        t = t.strip("'\"")
-        if not t or not re.search(r"[./~]", t):
-            continue
-        base = os.path.join(cwd, os.path.expanduser(t)) if not os.path.isabs(os.path.expanduser(t)) else os.path.expanduser(t)
-        if re.search(r"[*?\[]", t):
-            out.update(globmod.glob(base, recursive=True)[:200])
-        out.add(base)
-        if len(out) > 1000:
-            break
-    return out
 
 
 def segmentos(toks):
@@ -480,8 +493,75 @@ def segmentos(toks):
         yield atual
 
 
+def absoluto(t, cwd):
+    t = os.path.expanduser(t.strip("'\""))
+    return t if os.path.isabs(t) else os.path.join(cwd, t)
+
+
+def parece_caminho(t, cwd):
+    """Só é caminho o que tem barra, começa com . ou ~, ou existe no disco.
+    Assim 'com.empresa.api.key' (um nome com pontos) não vira o arquivo '*.key'."""
+    t = t.strip("'\"")
+    if not t or t.startswith("-"):
+        return False
+    if "/" in t or t.startswith(".") or t.startswith("~"):
+        return True
+    return os.path.exists(absoluto(t, cwd))
+
+
+def caminhos_do_token(tok, cwd):
+    """Caminhos citados num token: ele mesmo, o valor depois de '=', trechos com cara
+    de caminho dentro de código entre aspas e a expansão de curingas."""
+    brutos = [tok]
+    if "=" in tok:
+        brutos.append(tok.split("=", 1)[1])
+    brutos += re.findall(r"[~\w./*?\[\]-]+", tok)
+    out = []
+    for b in brutos:
+        b = b.strip("'\"")
+        if re.search(r"[*?\[]", b):
+            out += globmod.glob(absoluto(b, cwd), recursive=True)[:200]
+        if parece_caminho(b, cwd):
+            out.append(absoluto(b, cwd))
+    return out
+
+
+def nome_do_programa(seg):
+    prog = os.path.basename(seg[0])
+    if prog in ("sudo", "env", "time", "nice", "timeout") and len(seg) > 1:
+        resto = seg[1:]
+        while resto and (resto[0].startswith("-") or "=" in resto[0] or resto[0].isdigit()):
+            resto = resto[1:]
+        return nome_do_programa(resto) if resto else prog
+    if prog == "docker" and len(seg) > 1:
+        return "docker " + seg[1]
+    return prog
+
+
+def consome_segredo(seg, cfg):
+    prog = nome_do_programa(seg)
+    return any(prog == p or prog == os.path.basename(p) for p in cfg["programas_que_usam_segredos"])
+
+
+def protegido_no_segmento(seg, cfg, raiz, cwd):
+    """Devolve (caminho, regra) do primeiro arquivo protegido usado de forma proibida."""
+    consumidor = consome_segredo(seg, cfg)
+    for i, tok in enumerate(seg):
+        caminhos = caminhos_do_token(tok, cwd)
+        for c in caminhos:
+            regra = casa_lista(cfg["arquivos_protegidos"], c, raiz)
+            if not regra:
+                continue
+            como_opcao = (tok.startswith("-") and "=" in tok) or \
+                (i > 0 and seg[i - 1].startswith("-") and "=" not in seg[i - 1] and seg[i - 1] not in REDIRECOES)
+            if consumidor and como_opcao:
+                continue
+            return c, regra
+    return None
+
+
 def so_leitura(toks, cmd):
-    if ">" in toks or re.search(r"\bsed\s+-i|\btee\b", cmd):
+    if any(t in REDIRECOES for t in toks) or re.search(r"\bsed\s+-i|\btee\b", cmd):
         return False
     for seg in segmentos(toks):
         prog = os.path.basename(seg[0])
@@ -504,17 +584,105 @@ def checar_comando(cmd, cfg, raiz, cwd=None):
         if re.search(rx, cmd):
             return "o comando bate com uma regra de comandos bloqueados ('%s')." % rx
     toks = tokens_do_comando(cmd)
-    cands = candidatos(cmd, toks, cwd)
-    for c in sorted(cands):
-        p = casa_lista(cfg["arquivos_protegidos"], c, raiz)
-        if p:
-            return "o comando usa um arquivo protegido (%s, regra '%s')." % (os.path.relpath(c, cwd) if c.startswith(cwd) else c, p)
+    for seg in segmentos(toks):
+        achado = protegido_no_segmento(seg, cfg, raiz, cwd)
+        if achado:
+            c, regra = achado
+            nome = os.path.relpath(c, cwd) if c.startswith(cwd) else c
+            return "o comando usa um arquivo protegido (%s, regra '%s')." % (nome, regra)
     if not so_leitura(toks, cmd):
-        for c in sorted(cands):
-            p = casa_lista(cfg["arquivos_somente_leitura"], c, raiz)
-            if p:
-                return ("o comando pode alterar a configuração de segurança (%s, regra '%s'). "
-                        "Só o dev pode mudar esses arquivos." % (c, p))
+        for t in toks:
+            for c in caminhos_do_token(t, cwd):
+                p = casa_lista(cfg["arquivos_somente_leitura"], c, raiz)
+                if p:
+                    return ("o comando pode alterar a configuração de segurança (%s, regra '%s'). "
+                            "Só o dev pode mudar esses arquivos." % (c, p))
+    return None
+
+
+def comando_de_teste(cmd, cfg):
+    return any(re.search(rx, cmd or "") for rx in cfg["comandos_de_teste"])
+
+# ------------------------------------------------------------ papéis
+# Limites de cada agente da semana, impostos pelo guard (Claude Code informa o
+# agent_type quando o hook roda dentro de um subagente). "escrita": onde o agente
+# pode criar ou alterar arquivos ("*" = em qualquer lugar). "git": subcomandos de
+# escrita do git permitidos.
+
+LOGS = ["/tmp/semana/**", "/tmp/explorador/**", "/dev/null"]
+PAPEIS = {
+    "segunda-feira": {"escrita": ["docs/**"], "git": set()},
+    "terca-feira": {"escrita": ["docs/**"], "git": set()},
+    "quarta-feira": {"escrita": ["docs/**"], "git": set()},
+    "sexta-feira": {"escrita": ["docs/*/impl/revisoes/**"], "git": set()},
+    "sabado": {"escrita": ["docs/**", ".semana/licoes.md"], "git": {"push"}},
+    "explorador": {"escrita": [], "git": set()},
+    "quinta-feira": {"escrita": "*", "git": GIT_ESCRITA - {"push", "clean"}},
+}
+PROGRAMAS_QUE_ESCREVEM = {"rm", "rmdir", "mv", "cp", "touch", "truncate", "tee", "chmod", "chown", "ln",
+                          "install", "mkdir", "patch", "dd", "unlink"}
+
+
+def papel_de(entrada):
+    tipo = (entrada.get("agent_type") or "").strip()
+    if not tipo:
+        return None
+    tipo = tipo.split(":")[-1]
+    return tipo if tipo in PAPEIS else None
+
+
+def pode_escrever(papel, caminho, raiz, cwd):
+    regras = PAPEIS[papel]["escrita"]
+    if regras == "*":
+        return True
+    alvo = absoluto(caminho, cwd)
+    return casa_lista(list(regras) + LOGS, alvo, raiz) is not None
+
+
+def checar_papel_escrita(papel, caminho, raiz, cwd):
+    if not papel or not caminho or pode_escrever(papel, caminho, raiz, cwd):
+        return None
+    return ("o %s não altera %s: esse agente só escreve em %s." %
+            (papel, caminho, ", ".join(PAPEIS[papel]["escrita"]) or "/tmp/explorador/"))
+
+
+def checar_papel_comando(papel, cmd, raiz, cwd):
+    if not papel or not cmd:
+        return None
+    cwd = os.path.realpath(cwd or raiz)
+    toks = tokens_do_comando(cmd)
+    for i, t in enumerate(toks):
+        if t in REDIRECOES and i + 1 < len(toks):
+            alvo = toks[i + 1]
+            if alvo.isdigit() or alvo.startswith("&"):
+                continue
+            m = checar_papel_escrita(papel, alvo, raiz, cwd)
+            if m:
+                return m
+    for seg in segmentos(toks):
+        prog = nome_do_programa(seg)
+        if prog == "git" and len(seg) > 1:
+            sub = next((a for a in seg[1:] if not a.startswith("-") and "=" not in a), "")
+            if sub in GIT_ESCRITA and sub not in PAPEIS[papel]["git"]:
+                return "o %s não roda 'git %s': isso é de outro agente ou do dev." % (papel, sub)
+            if sub == "push" and any(a in ("-f", "--force", "--force-with-lease") or a.startswith("+") for a in seg):
+                return "push forçado não é permitido a nenhum agente."
+        if prog in ("glab", "gh") and len(seg) > 2 and seg[1] in ("mr", "pr") and papel != "sabado":
+            return "só o sabado abre MR, depois da aprovação do dev."
+        if PAPEIS[papel]["escrita"] == "*":
+            continue
+        alvos = []
+        args = [a for a in seg[1:] if not a.startswith("-")]
+        if prog in ("cp", "mv", "install", "ln") and args:
+            alvos = [args[-1]]
+        elif prog == "sed" and any(a.startswith("-i") for a in seg):
+            alvos = args[1:]
+        elif prog in PROGRAMAS_QUE_ESCREVEM:
+            alvos = args
+        for a in alvos:
+            m = checar_papel_escrita(papel, a, raiz, cwd)
+            if m:
+                return m
     return None
 
 # ------------------------------------------------------------------ log
@@ -539,10 +707,13 @@ def claude(entrada, cfg, raiz):
     ti = entrada.get("tool_input") or {}
     if evento == "PreToolUse":
         motivo = None
+        papel = papel_de(entrada)
+        cwd = entrada.get("cwd") or raiz
         if tool == "Read":
             motivo = checar_leitura(ti.get("file_path"), cfg, raiz)
         elif tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
-            motivo = checar_escrita(ti.get("file_path") or ti.get("notebook_path"), cfg, raiz)
+            alvo = ti.get("file_path") or ti.get("notebook_path")
+            motivo = checar_escrita(alvo, cfg, raiz) or checar_papel_escrita(papel, alvo, raiz, cwd)
         elif tool == "Grep":
             for chave in ("path", "glob"):
                 if ti.get(chave):
@@ -551,9 +722,10 @@ def claude(entrada, cfg, raiz):
                         motivo = motivo or (casa_lista(cfg["arquivos_protegidos"], c, raiz) and
                                             "a busca inclui um arquivo protegido (%s)." % c)
         elif tool == "Bash":
-            motivo = checar_comando(ti.get("command"), cfg, raiz, entrada.get("cwd"))
+            motivo = checar_comando(ti.get("command"), cfg, raiz, cwd) or \
+                checar_papel_comando(papel, ti.get("command"), raiz, cwd)
         if motivo:
-            registrar("claude", tool, motivo)
+            registrar("claude", tool if not papel else "%s/%s" % (papel, tool), motivo)
             return {"hookSpecificOutput": {
                 "hookEventName": "PreToolUse", "permissionDecision": "deny",
                 "permissionDecisionReason": "Bloqueado pelo guard da semana: %s %s" % (motivo, AVISO)}}
@@ -561,11 +733,12 @@ def claude(entrada, cfg, raiz):
     if evento == "PostToolUse":
         resp = entrada.get("tool_response")
         removidos = []
+        pessoais = cfg["mascarar_saida_de_testes"] or not comando_de_teste(ti.get("command"), cfg)
         if tool == "Bash" and isinstance(resp, dict):
             novo = dict(resp)
             for k in ("stdout", "stderr"):
                 if isinstance(resp.get(k), str):
-                    novo[k], r = mascarar(resp[k], cfg)
+                    novo[k], r = mascarar(resp[k], cfg, pessoais)
                     removidos += r
         elif tool.startswith("mcp__") and isinstance(resp, str):
             novo, removidos = mascarar(resp, cfg)
@@ -702,8 +875,12 @@ def main(argv):
             motivo = checar_leitura(arq, cfg, raiz)
             print("%s: %s" % (arq, "BLOQUEADO, " + motivo if motivo else "liberado"))
         return
-    if argv[:1] == ["--testar-comando"] and len(argv) == 2:
-        motivo = checar_comando(argv[1], cfg, raiz, os.getcwd())
+    if argv[:1] == ["--testar-comando"] and len(argv) in (2, 4):
+        papel = argv[3] if len(argv) == 4 and argv[2] == "--como" else None
+        if papel and papel not in PAPEIS:
+            print("ERRO: agente desconhecido. Use: %s" % ", ".join(sorted(PAPEIS)))
+            sys.exit(1)
+        motivo = checar_comando(argv[1], cfg, raiz, os.getcwd()) or checar_papel_comando(papel, argv[1], raiz, os.getcwd())
         print("BLOQUEADO, " + motivo if motivo else "liberado")
         return
     print(__doc__)
