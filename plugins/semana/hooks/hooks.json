@@ -1,5 +1,5 @@
 {
-  "description": "Guard da semana (bloqueia segredos e dados sensíveis, mascara a saída e impõe o papel de cada agente) e registro de uso de skills para o relatório do dev.",
+  "description": "Guard da semana (bloqueia segredos e dados sensíveis, mascara a saída e impõe o papel de cada agente), registro de uso de skills e registro de consumo de tokens por agente, para os relatórios do dev.",
   "hooks": {
     "PreToolUse": [
       {
@@ -30,6 +30,28 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/configurar-guards/scripts/guard.py\" --ferramenta claude",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/relatorio-tokens/scripts/uso_tokens.py\" --hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/relatorio-tokens/scripts/uso_tokens.py\" --hook",
             "timeout": 30
           }
         ]

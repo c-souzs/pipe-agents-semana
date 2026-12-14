@@ -148,6 +148,10 @@ Dicas:
 - `/semana:relatorio-skills` gera `.semana/relatorio-skills.md`: por agente, o peso das skills pré-carregadas, os usos, as issues e o último uso. Opções: `--desde AAAA-MM-DD` e `--todos-os-projetos`.
 - Skill nova entra sob demanda; pré-carregue só o que o agente usa em toda chamada. Regra de um projeto vai como skill no repositório dele.
 
+**Consumo de tokens** (só dados, só no Claude Code)
+- Um hook grava, cada vez que um agente termina, quanto ele consumiu (entrada, cache e saída, por modelo) e de qual issue. Fica em `~/.local/state/semana/uso-tokens.jsonl`, só com números.
+- `/semana:relatorio-tokens` gera `.semana/relatorio-tokens.md` com os totais por agente (e a parte de cada um), por issue e agente, e por modelo. Opções: `--desde AAAA-MM-DD` e `--todos-os-projetos`.
+
 **Guard: segredos, dados sensíveis e papéis** (hook, fora do modelo)
 - Bloqueia a leitura de `.env`, chaves, certificados, credenciais da home e arquivos com tokens, CPF, CNPJ ou cartão (com dígito verificador).
 - Bloqueia comandos que leem esses arquivos ou despejam segredos (`cat .env`, `printenv`, `docker compose config`). Ferramentas que só recebem o arquivo como opção passam (`docker compose --env-file .env up`, `mvn -D...=arquivo.p12`).
@@ -197,7 +201,7 @@ Rode o fluxo numa issue pequena e confira:
 ## Manutenção
 
 - Edite só `plugins/semana/`. A versão do Cursor sai de `python3 tools/gerar_cursor.py`.
-- Testes: `python3 tools/test_guard.py` e `python3 tools/test_uso_skills.py`.
+- Testes: `python3 tools/test_guard.py`, `python3 tools/test_uso_skills.py` e `python3 tools/test_uso_tokens.py`.
 - Testar o plugin localmente: `claude plugin validate .`, `claude plugin marketplace add ./` e `claude plugin install semana@pipe-agents-semana`.
 
 ## Créditos
