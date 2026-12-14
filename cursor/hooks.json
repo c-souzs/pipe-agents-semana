@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeReadFile": [
+      { "command": "python3 \"$HOME/.agents/skills/configurar-guards/scripts/guard.py\" --ferramenta cursor", "timeout": 30 }
+    ],
+    "beforeShellExecution": [
+      { "command": "python3 \"$HOME/.agents/skills/configurar-guards/scripts/guard.py\" --ferramenta cursor", "timeout": 30 }
+    ],
+    "preToolUse": [
+      { "command": "python3 \"$HOME/.agents/skills/configurar-guards/scripts/guard.py\" --ferramenta cursor", "timeout": 30, "matcher": "Write|Delete|Grep" }
+    ]
+  }
+}

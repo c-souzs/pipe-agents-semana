@@ -31,5 +31,31 @@ grep -rl '${CLAUDE_PLUGIN_ROOT}/skills/' "$SKILLS_DIR" 2>/dev/null | while read 
 done
 
 ls "$SKILLS_DIR"
+
+echo "== Guard (hooks) =="
+# Junta as entradas do guard ao ~/.cursor/hooks.json sem apagar hooks que você já tenha.
+HOOKS="$HOME/.cursor/hooks.json"
+[ -f "$HOOKS" ] && cp "$HOOKS" "$HOOKS.bak-$(date +%Y%m%d%H%M%S)"
+python3 - "$REPO/cursor/hooks.json" "$HOOKS" "$HOME" <<'PY'
+import json, os, sys
+modelo, destino, home = sys.argv[1], sys.argv[2], sys.argv[3]
+novo = json.load(open(modelo, encoding="utf-8"))
+atual = json.load(open(destino, encoding="utf-8")) if os.path.isfile(destino) else {"version": 1, "hooks": {}}
+atual.setdefault("version", 1)
+hooks = atual.setdefault("hooks", {})
+MARCA = "configurar-guards/scripts/guard.py"
+for evento, lista in hooks.items():
+    hooks[evento] = [h for h in lista if MARCA not in h.get("command", "")]
+for evento, lista in novo["hooks"].items():
+    for h in lista:
+        h = dict(h, command=h["command"].replace("$HOME", home))
+        hooks.setdefault(evento, []).append(h)
+hooks = {k: v for k, v in hooks.items() if v}
+atual["hooks"] = hooks
+with open(destino, "w", encoding="utf-8") as f:
+    json.dump(atual, f, ensure_ascii=False, indent=2)
+print("hooks do guard em", destino)
+PY
+python3 "$SKILLS_DIR/configurar-guards/scripts/guard.py" --testar-comando "cat .env" >/dev/null && echo "guard respondendo"
 echo
 echo "Pronto. Abra uma conversa nova no Cursor, na pasta raiz do projeto, e use: /semana issue <número>"

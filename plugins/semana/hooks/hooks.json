@@ -1,0 +1,29 @@
+{
+  "description": "Guard da semana: bloqueia a leitura de segredos e de dados sensíveis e mascara esses dados na saída do terminal e das ferramentas MCP. Configuração por projeto em .semana/guards.json.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Grep|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/configurar-guards/scripts/guard.py\" --ferramenta claude",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/configurar-guards/scripts/guard.py\" --ferramenta claude",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

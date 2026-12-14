@@ -45,6 +45,7 @@ def skills_list(fm):
 def common_body_fixes(body):
     body = body.replace("${CLAUDE_PLUGIN_ROOT}/skills/", f"{SKILLS_DIR}/")
     body = body.replace("(skill `semana:iniciar`)", "(skill `semana`)")
+    body = body.replace("/semana:", "/")
     body = body.replace("`semana:explorador`", "`explorador`")
     body = re.sub(r"`semana:([a-z0-9-]+)`", r"`\1`", body)
     body = body.replace("subagente do Claude Code", "subagente")

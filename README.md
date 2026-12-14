@@ -91,7 +91,7 @@ cd pipe-agents-semana
 bash cursor/instalar.sh
 ```
 
-O script copia os subagentes para `~/.cursor/agents/` e as skills para `~/.agents/skills/`. Depois, abra uma conversa nova no Cursor, na pasta raiz do projeto, e use:
+O script copia os subagentes para `~/.cursor/agents/`, as skills para `~/.agents/skills/` e acrescenta os hooks do guard ao `~/.cursor/hooks.json`, sem apagar hooks que você já tenha (ele guarda uma cópia do arquivo antes). Depois, abra uma conversa nova no Cursor, na pasta raiz do projeto, e use:
 
 ```
 /semana issue 42
@@ -103,7 +103,48 @@ Diferenças em relação ao Claude Code:
 - O modelo de cada subagente vem do campo `model` (`claude-opus-5-5[effort=medium]`, `claude-sonnet-5-5`, `claude-haiku-5-5`). Se o seu plano não tiver um desses modelos, troque pelo que tiver.
 - Para atualizar: `git pull` e rode o `instalar.sh` de novo.
 
-**Quem mantém o repositório:** não edite `cursor/` à mão. Edite `plugins/semana/` e rode `python3 tools/gerar_cursor.py` para gerar a versão do Cursor de novo.
+**Quem mantém o repositório:** não edite `cursor/` à mão. Edite `plugins/semana/` e rode `python3 tools/gerar_cursor.py` para gerar a versão do Cursor de novo. Depois de mexer no guard, rode os testes: `python3 tools/test_guard.py`.
+
+## Guards: segredos e dados sensíveis
+
+O plugin traz um guard que roda como hook, fora do modelo: mesmo que um agente tente, a ferramenta bloqueia.
+
+**O que ele faz**
+- **Antes de ler um arquivo:** bloqueia arquivos protegidos (`.env`, chaves, certificados, credenciais da home como `~/.ssh` e `~/.aws/credentials`) e arquivos com dados sensíveis no conteúdo: tokens e chaves, CPF e CNPJ (inclusive o CNPJ alfanumérico) com dígito verificador, cartão (Luhn).
+- **Antes de um comando no terminal:** bloqueia comandos que usam arquivos protegidos (`cat .env`, `cp .env`, `node -e ... ".env"`, curingas como `.en?`) e comandos que despejam segredos (`printenv`, `env`, `gh auth token`, `kubectl get secret`...).
+- **Antes de escrever:** ninguém altera os arquivos protegidos nem a configuração do próprio guard.
+- **Depois de um comando** (só no Claude Code): mascara CPF, CNPJ, cartão e tokens na saída do terminal e das ferramentas MCP antes de o agente ver, por exemplo o resultado de um `select` no banco de desenvolvimento.
+
+**Cada projeto define o que é sensível** em `.semana/guards.json`, na pasta raiz, que vai para o git. Para montar esse arquivo, rode `/semana:configurar-guards` (no Cursor, `/configurar-guards`). A skill investiga o projeto (entidades, migrations, dumps, configurações), propõe as regras e testa. Você aprova e aplica a configuração com um `mv`, porque o guard não deixa agente nenhum gravar a própria configuração. Regras pessoais, que valem para todos os projetos, ficam em `~/.config/semana/guards.json`.
+
+Exemplo:
+
+```json
+{
+  "arquivos_protegidos": ["dumps/**", "backend/src/main/resources/application-prod.yml"],
+  "comandos_bloqueados": ["\\bpsql\\b.*prod"],
+  "detectores": { "email": { "ativo": true, "minimo": 3 } },
+  "padroes_personalizados": [{ "nome": "matricula", "regex": "\\b20\\d{2}[A-Z]\\d{5}\\b", "minimo": 2 }],
+  "ignorar_dados_em": ["backend/src/test/resources/seeds/**"]
+}
+```
+
+- `minimo` é quantos valores diferentes num arquivo bloqueiam a leitura. CPF e CNPJ vêm com 2, para um exemplo solto no código não travar o trabalho. Na saída do terminal, tudo é mascarado, sem mínimo.
+- A busca de dados pessoais ignora as pastas de teste (`test/`, `tests/`, `fixtures/`, `*.spec.*`...), para os testes poderem usar CPFs inventados. A busca de tokens e chaves não ignora nada.
+- Bloqueios ficam registrados em `~/.local/state/semana-guards/bloqueios.log`, só com o motivo, nunca com o valor.
+
+**Para conferir à mão** (o caminho do script fica dentro do plugin instalado, ou em `~/.agents/skills/configurar-guards/scripts/` no Cursor):
+
+```bash
+python3 guard.py --mostrar-config
+python3 guard.py --testar .env src/main/java/App.java
+python3 guard.py --testar-comando "cat .env"
+```
+
+**Limites**
+- O guard reduz o risco; não é uma garantia. Um comando muito disfarçado (variáveis montadas em tempo de execução, por exemplo) pode escapar da análise. O mais seguro continua sendo não deixar segredos e dados reais na máquina: use um gerenciador de segredos e bases de desenvolvimento com dados falsos ou anonimizados.
+- No Cursor, a saída do terminal **não** é mascarada (os hooks do Cursor não permitem alterá-la), e não está documentado se os hooks rodam dentro dos subagentes.
+- Se o `.semana/guards.json` estiver inválido, o guard bloqueia tudo até ser corrigido. Um erro interno do script, ao contrário, deixa a ação seguir e avisa.
 
 ## Uso
 
