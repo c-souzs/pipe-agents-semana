@@ -43,9 +43,9 @@ novo = json.load(open(modelo, encoding="utf-8"))
 atual = json.load(open(destino, encoding="utf-8")) if os.path.isfile(destino) else {"version": 1, "hooks": {}}
 atual.setdefault("version", 1)
 hooks = atual.setdefault("hooks", {})
-MARCA = "configurar-guards/scripts/guard.py"
+MARCAS = ("configurar-guards/scripts/guard.py", "relatorio-skills/scripts/uso_skills.py")
 for evento, lista in hooks.items():
-    hooks[evento] = [h for h in lista if MARCA not in h.get("command", "")]
+    hooks[evento] = [h for h in lista if not any(m in h.get("command", "") for m in MARCAS)]
 for evento, lista in novo["hooks"].items():
     for h in lista:
         h = dict(h, command=h["command"].replace("$HOME", home))
@@ -54,7 +54,7 @@ hooks = {k: v for k, v in hooks.items() if v}
 atual["hooks"] = hooks
 with open(destino, "w", encoding="utf-8") as f:
     json.dump(atual, f, ensure_ascii=False, indent=2)
-print("hooks do guard em", destino)
+print("hooks do guard e do registro de skills em", destino)
 PY
 python3 "$SKILLS_DIR/configurar-guards/scripts/guard.py" --testar-comando "cat .env" >/dev/null && echo "guard respondendo"
 echo

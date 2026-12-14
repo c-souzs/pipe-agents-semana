@@ -94,7 +94,7 @@ cd pipe-agents-semana
 bash cursor/instalar.sh
 ```
 
-O script copia os subagentes para `~/.cursor/agents/`, as skills para `~/.agents/skills/` e acrescenta os hooks do guard ao `~/.cursor/hooks.json`, sem apagar hooks que você já tenha (ele guarda uma cópia do arquivo antes). Depois, abra uma conversa nova no Cursor, na pasta raiz do projeto, e use:
+O script copia os subagentes para `~/.cursor/agents/`, as skills para `~/.agents/skills/` e acrescenta os hooks do guard e do registro de skills ao `~/.cursor/hooks.json`, sem apagar hooks que você já tenha (ele guarda uma cópia do arquivo antes). Depois, abra uma conversa nova no Cursor, na pasta raiz do projeto, e use:
 
 ```
 /semana issue 42
@@ -106,7 +106,7 @@ Diferenças em relação ao Claude Code:
 - O modelo de cada subagente vem do campo `model` (`claude-opus-5-5[effort=medium]`, `claude-sonnet-5-5`, `claude-haiku-5-5`). Se o seu plano não tiver um desses modelos, troque pelo que tiver.
 - Para atualizar: `git pull` e rode o `instalar.sh` de novo.
 
-**Quem mantém o repositório:** não edite `cursor/` à mão. Edite `plugins/semana/` e rode `python3 tools/gerar_cursor.py` para gerar a versão do Cursor de novo. Depois de mexer no guard, rode os testes: `python3 tools/test_guard.py`.
+**Quem mantém o repositório:** não edite `cursor/` à mão. Edite `plugins/semana/` e rode `python3 tools/gerar_cursor.py` para gerar a versão do Cursor de novo. Depois de mexer nos scripts, rode os testes: `python3 tools/test_guard.py` e `python3 tools/test_uso_skills.py`.
 
 ## Bugs e aprendizado contínuo
 
@@ -118,6 +118,19 @@ Diferenças em relação ao Claude Code:
 - `.semana/propostas-plugin.md`: lições sobre o próprio fluxo, para levar a este repositório.
 
 Para consolidar, rode `/semana:retrospectiva` (no Cursor, `/retrospectiva`). A skill agrupa o que se repete (3 ocorrências, ou 1 se for grave), propõe regras concretas e grava só as que você aprovar. O arquivo tem um limite de 30 regras, para não pesar no contexto. O coordenador sugere a retrospectiva quando há 5 ou mais lições pendentes. Para transformar algo em regra na hora, diga no chat que aquilo deve "virar regra".
+
+## Uso de skills pelos agentes
+
+Cada skill pré-carregada num agente entra inteira no contexto dele a cada chamada, mesmo quando não ajuda. Para você acompanhar isso, o fluxo junta os dados de uso num relatório. O relatório **não recomenda nada**: a análise é sua.
+
+- **Registro automático** (Claude Code e Cursor): um hook anota cada chamada de skill e cada leitura de arquivo de skill, com data, projeto, issue (pela branch), agente e skill. Fica em `~/.local/state/semana/uso-skills.jsonl`, só na sua máquina.
+- **Declaração dos agentes:** cada agente termina o `## Estado` com `Skills: usadas: ... · sem uso: ...`, e o coordenador anota em `docs/<pasta-da-issue>/skills-usadas.md`. É o que mostra se uma skill pré-carregada foi útil, porque ela não passa por nenhuma chamada.
+- **Relatório:** `/semana:relatorio-skills` (no Cursor, `/relatorio-skills`) gera `.semana/relatorio-skills.md`. Por agente, o relatório mostra as skills pré-carregadas e o peso delas no início de cada chamada, as chamadas, leituras e referências registradas, o que foi declarado como usado ou sem uso, as issues e o último uso. Também traz o inventário de todas as skills instaladas e o uso por issue. Opções: `--desde AAAA-MM-DD` e `--todos-os-projetos`.
+
+**Boas práticas para quem adiciona skills a um agente**
+- Skill nova entra **sob demanda** (instalada, sem `skills:` no agente). Pré-carregue só o que o agente usa em toda chamada.
+- Regra de um projeto vai como skill **do projeto** (`.claude/skills/` ou `.agents/skills/` no repositório dele). Os agentes já procuram essas skills, e elas não pesam nos outros projetos.
+- Antes de pré-carregar mais uma skill, veja no relatório quanto o agente já carrega no início de cada chamada.
 
 ## Guards: segredos e dados sensíveis
 
