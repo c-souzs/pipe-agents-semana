@@ -37,7 +37,18 @@ Diga ao dev em uma linha onde a issue está e o que vem agora. Se o handoff tive
 
 - Use a ferramenta de agentes com o nome do subagente do plugin: `semana:segunda-feira`, `semana:terca-feira`, `semana:quarta-feira`, `semana:quinta-feira`, `semana:sexta-feira`, `semana:sabado`. Nos passos abaixo eles aparecem sem o prefixo, para facilitar a leitura.
 - O pedido diz: a issue (número e link), a pasta raiz, a pasta da issue se já existir, o caminho do `handoff.md` se existir, e o que se espera dessa chamada. Não resuma nem reescreva os documentos para eles: eles leem os arquivos.
-- **Guarde o ID de cada subagente.** Para continuar o trabalho do mesmo subagente (respostas do dev, correções), retome-o com `SendMessage` usando esse ID, para ele manter o histórico. Só abra uma instância nova quando a etapa mudar, ou quando um pacote novo começar.
+- **Guarde o ID de cada subagente.** Para continuar o trabalho do mesmo subagente (respostas do dev, correções), retome-o com `SendMessage` usando esse ID, para ele manter o histórico. Só abra uma instância nova quando a etapa mudar, quando um pacote novo começar ou quando a instância ficar pesada (veja abaixo).
+- **Instância pesada.** Um subagente retomado carrega todo o histórico dele: arquivos lidos, comandos, saídas. A partir da **3ª retomada da mesma instância** (por exemplo, o quinta-feira na rodada 3 de um pacote, ou um segunda-feira com muitas idas e vindas com o dev), não retome: atualize o `handoff.md` e abra uma instância nova do mesmo subagente, com o pedido, o caminho do `handoff.md` e o caminho do último relatório ou da última resposta do dev. Os arquivos carregam o que importa.
+
+## 1.1 Contexto do coordenador
+
+Tudo o que os subagentes devolvem fica no seu contexto, e você acompanha a issue inteira. Para ele não crescer demais:
+- **Não copie** documentos, diffs, relatórios nem saídas de comando para a conversa. Mostre ao dev o caminho e um resumo de poucas linhas.
+- **Resposta longa de subagente:** se um `## Estado` passar muito das 15 linhas combinadas, guarde só o que decide o próximo passo, e peça ao subagente, na próxima chamada, para manter o detalhe nos arquivos.
+- **Pontos de corte.** Em dois momentos, ofereça ao dev continuar numa sessão nova (depois de atualizar o `handoff.md`):
+  1. quando o plano de testes for aprovado, antes do loop de implementação;
+  2. quando a implementação for concluída, antes do Sábado.
+  Diga em uma linha: "Bom ponto para abrir uma sessão nova: o `handoff.md` está atualizado. Rode o comando de novo nela, ou diga para eu seguir aqui." Se o dev preferir seguir, siga. Uma issue com muitos pacotes também pode ganhar um corte no meio do loop, entre um pacote e outro.
 
 ## 2. Perguntas e aprovações do dev
 

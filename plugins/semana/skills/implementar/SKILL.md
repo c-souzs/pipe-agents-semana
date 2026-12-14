@@ -21,8 +21,19 @@ branch → testes → falham? → código → todos passam? → revisão (sexta-
 1. **Pasta da issue:** `docs/<NNN>-<palavras>/` na pasta raiz do trabalho (a raiz do repositório, ou a pasta que junta vários repositórios, como `meu-projeto/`).
 2. **Precisa estar aprovado:** `spec.md`, `tech/tech-plan.md` (quando a spec diz que precisa do Terça-feira) e `tests/test-plan.md`. Faltou aprovação: pare e avise o dev.
 3. **Pacotes:** estão na seção `## Pacotes` do `test-plan.md` (exemplo: `P1 = S1 [back]: TC-01 a TC-06`). Siga a ordem dela. Se a seção não existir, pare e peça ao dev que o Quarta-feira complete o plano.
-4. **Leia** o `spec.md`, o `tech-plan.md`, o `test-plan.md`, os ADRs da issue e as skills e regras do projeto: em cada repositório que o pacote toca, na pasta raiz do trabalho e as de `~/.claude/skills/` que citam o projeto (`.claude/skills/`, `.agents/skills/`, `CLAUDE.md`, `AGENTS.md`): arquitetura, qualidade (Sonar), padrão de testes, padrão de commit e de MR.
+4. **Leia uma vez, no primeiro pacote,** as skills e regras do projeto: em cada repositório que o pacote toca, na pasta raiz do trabalho e as de `~/.claude/skills/` que citam o projeto (`.claude/skills/`, `.agents/skills/`, `CLAUDE.md`, `AGENTS.md`): arquitetura, qualidade (Sonar), padrão de testes, padrão de commit e de MR. Anote no `pacotes.md`, em poucas linhas, as regras que valem para os pacotes, para não reler tudo a cada pacote.
+6. **A cada pacote, leia só o que ele usa** (economia de contexto): a linha dele em `## Pacotes`, os TC dele no `test-plan.md`, os critérios F e T que esses TC citam (no `spec.md` e no `tech-plan.md`, só essas seções) e os ADRs que tratam do que o pacote toca. Os documentos inteiros ficam para quando algo não fechar: aí leia a seção que falta, não o arquivo todo.
 5. **Arquivo de status:** crie ou atualize `docs/<pasta>/impl/pacotes.md` (modelo no fim). É por ele que você retoma se a conversa cair: leia antes de qualquer coisa.
+
+## Saída de testes, build e lint (economia de contexto)
+
+Saída de comando é o que mais enche o contexto. Nunca deixe uma suíte, um build ou um lint despejar a saída inteira na conversa:
+
+1. Mande a saída completa para um arquivo de log, fora dos repositórios:
+   `mkdir -p /tmp/semana/<pasta-da-issue> && <comando> > /tmp/semana/<pasta-da-issue>/<pacote>-<etapa>.log 2>&1; echo "saida=$?"`
+2. Leia só o que decide: o código de saída, o resumo final (`tail -n 40`) e, se falhou, os testes que falharam com o trecho do erro (`rg -n "FAIL|ERROR|Tests run:|failed|✕" <log> | head -40` e algumas linhas ao redor do primeiro erro).
+3. Precisa de mais? Leia trechos do log com busca, nunca o arquivo inteiro. Log grande para filtrar é tarefa do `explorador`.
+4. No `pacotes.md` e no que devolve, cite o caminho do log e o resumo, não a saída.
 
 ## 1. Branch
 

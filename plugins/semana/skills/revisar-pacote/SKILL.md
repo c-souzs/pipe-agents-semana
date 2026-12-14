@@ -13,7 +13,7 @@ O coordenador te chama com algo como: "revise o P1 da issue 042, rodada 1. Branc
 
 1. Pasta da issue: `docs/<NNN>-*/`, na pasta raiz do trabalho.
 2. Leia `impl/pacotes.md` (o que é o pacote, quais testes, rodadas anteriores).
-3. Leia o `spec.md`, o `tech/tech-plan.md`, o `tests/test-plan.md` (os TC do pacote) e os ADRs da issue.
+3. Leia só o que o pacote usa (economia de contexto): os TC do pacote no `tests/test-plan.md`, os critérios F e T que eles citam (no `spec.md` e no `tech/tech-plan.md`, só essas seções), a parte do plano técnico que o pacote implementa (contrato, camadas, dados) e os ADRs que tratam disso. Na revisão final, leia os documentos inteiros.
 4. **Rodada 2 em diante:** leia o seu relatório anterior (`impl/revisoes/Pn-r<N-1>.md`) e confira **cada** bloqueante dele antes de procurar coisas novas.
 
 ## 2. O que revisar
@@ -29,6 +29,8 @@ Antes de ler o código com calma, rode no repositório do pacote:
 4. a análise de qualidade do projeto, se existir uma skill ou comando local para isso (Sonar, por exemplo): aqui é o momento de rodar.
 
 Teste vermelho, build quebrado ou regressão é **bloqueante** e a revisão para por aí: devolva só isso.
+
+**Saída dos comandos:** mande a saída completa para um log (`/tmp/semana/<pasta-da-issue>/<pacote>-r<N>-<etapa>.log`) e leia só o código de saída, o resumo final e as falhas com o trecho do erro. No relatório, cite o caminho do log e o resumo, nunca a saída inteira.
 
 Você não altera arquivos nos repositórios. Pode rodar comandos que não mudam o código (testes, build, lint, análise). Se um comando gerar arquivos rastreados por engano, desfaça só o que você gerou e avise.
 

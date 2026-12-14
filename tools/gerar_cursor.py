@@ -92,9 +92,15 @@ def gerar_coordenador():
         "- Chame o subagente pelo nome: `segunda-feira`, `terca-feira`, `quarta-feira`, `quinta-feira`, `sexta-feira`, `sabado`.",
     )
     body = body.replace(
-        "- **Guarde o ID de cada subagente.** Para continuar o trabalho do mesmo subagente (respostas do dev, correções), retome-o com `SendMessage` usando esse ID, para ele manter o histórico. Só abra uma instância nova quando a etapa mudar, ou quando um pacote novo começar.",
-        "- **Guarde o ID de cada subagente** (cada execução devolve um ID de agente). Para continuar o trabalho do mesmo subagente (respostas do dev, correções), retome-o passando esse ID, para ele manter o histórico. Só abra uma instância nova quando a etapa mudar, ou quando um pacote novo começar.\n- Se a retomada por ID não funcionar, abra uma instância nova e passe junto: o que ela devolveu antes, a resposta do dev e os caminhos dos arquivos da pasta da issue. Os arquivos são a memória do fluxo.",
+        "- **Guarde o ID de cada subagente.** Para continuar o trabalho do mesmo subagente (respostas do dev, correções), retome-o com `SendMessage` usando esse ID,",
+        "- **Guarde o ID de cada subagente** (cada execução devolve um ID de agente). Para continuar o trabalho do mesmo subagente (respostas do dev, correções), retome-o passando esse ID,",
     )
+    body = body.replace(
+        "- **Instância pesada.**",
+        "- Se a retomada por ID não funcionar, abra uma instância nova e passe junto: o que ela devolveu antes, a resposta do dev e os caminhos dos arquivos da pasta da issue. Os arquivos são a memória do fluxo.\n- **Instância pesada.**",
+    )
+    if "SendMessage" in body:
+        raise SystemExit("coordenador ainda cita SendMessage: ajuste o gerador")
     body = common_body_fixes(body)
     OUT_COORD.parent.mkdir(parents=True, exist_ok=True)
     OUT_COORD.write_text(f"---\nname: semana\ndescription: {desc}\n---\n{body}", encoding="utf-8")

@@ -31,6 +31,7 @@ Cada dia da semana é um subagente com um papel só:
 ```
 
 - **O coordenador** (`/semana:iniciar`) não faz o trabalho: chama o subagente certo, repassa as perguntas dele ao dev e devolve as respostas. Ele retoma a issue de onde ela parou, com a ajuda do `handoff.md`: um arquivo que só ele escreve, com a etapa e o pacote atuais, as perguntas abertas, as instruções que o dev deu no chat, o que foi tentado e descartado e o próximo passo. Assim a issue pode continuar numa sessão nova, no Cursor ou com outra pessoa.
+- **Contexto enxuto.** Cada etapa roda num subagente com contexto próprio e devolve um `## Estado` curto. Saídas de testes e build vão para logs em `/tmp/semana/`, e o agente lê só o resumo e as falhas. A cada pacote, o Quinta-feira e o Sexta-feira leem só as seções que o pacote usa. Uma instância retomada muitas vezes é trocada por uma nova, que continua pelo `handoff.md`. O coordenador sugere abrir uma sessão nova depois do plano de testes e depois da implementação.
 - **Decisões principais são do dev.** Nenhuma etapa passa para a próxima sem a aprovação explícita dele: spec, plano técnico, plano de testes, teste manual e MR.
 - **Tudo da issue fica numa pasta só**, na pasta raiz do trabalho:
 
