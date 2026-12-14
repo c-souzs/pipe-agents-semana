@@ -35,6 +35,6 @@ Trechos adaptados, não as skills inteiras:
 
 Licença MIT (Matt Pocock e DietrichGebert): permite uso, cópia e modificação, mantendo o aviso de copyright e a licença. Os textos estão em `licencas/` e nas pastas `diagnosing-bugs/` e `descricao-mr/`.
 
-As demais skills (`iniciar`, `issue-gitlab`, `spec-funcional`, `test-plan`, `implementar`, `revisar-pacote`, `reconstruir-contexto`, `ajustes-e-entrega`, `configurar-guards`, `retrospectiva`, `relatorio-skills`) e os subagentes foram escritos para este projeto.
+As demais skills (`iniciar`, `issue-gitlab`, `spec-funcional`, `test-plan`, `implementar`, `revisar-pacote`, `reconstruir-contexto`, `ajustes-e-entrega`, `configurar-guards`, `retrospectiva`, `relatorio-skills`, `planejar`, `plano-de-issues`, `subtarefas`) e os subagentes foram escritos para este projeto.
 
 Atribuição CC-BY-4.0: <https://creativecommons.org/licenses/by/4.0/>

@@ -6,7 +6,7 @@ Cada dia da semana é um subagente com um papel só:
 
 | Subagente | Papel | Entrega | Modelo |
 | --- | --- | --- | --- |
-| `domingo` | Planeja várias issues: ordem e divisão entre devs | `docs/planejamento/` | Opus 5.5 · esforço médio |
+| `domingo` | Planeja issues: ordem e divisão entre devs, ou subtarefas para a planning | `docs/planejamento/` | Opus 5.5 · esforço médio |
 | `segunda-feira` | Spec funcional: o "o quê" | `spec.md` (critérios F) | Opus 5.5 · esforço médio |
 | `terca-feira` | Plano técnico: o "como" | `tech/tech-plan.md` (critérios T) | Opus 5.5 · esforço médio |
 | `quarta-feira` | Plano de testes e pacotes | `tests/test-plan.md` | Opus 5.5 · esforço médio |
@@ -118,7 +118,13 @@ Para planejar várias issues antes (ordem e divisão entre devs):
 /semana:planejar #3 #4 #7 #9 devs: ana (back), bruno (front) nome: sprint-12
 ```
 
-O plano fica em `docs/planejamento/<data>-<nome>/plano.md`. Nada muda no GitLab sem a sua aprovação. Ao iniciar uma issue, o coordenador avisa se alguma dependência dela no plano ainda não foi concluída.
+Para quebrar issues em subtarefas para a planning (3 a 7 por issue, em banco, back e front, sem analisar o código, já com a proteção por funcionalidade de cada serviço novo):
+
+```
+/semana:planejar subtarefas #42 #43
+```
+
+O plano fica em `docs/planejamento/<data>-<nome>/plano.md`, e as subtarefas em `subtarefas.md`. Nada muda no GitLab sem a sua aprovação. Ao iniciar uma issue, o coordenador avisa se alguma dependência dela no plano ainda não foi concluída.
 
 Dicas:
 - **Uma issue por vez em cada repositório.** Duas sessões implementando issues diferentes nos mesmos repositórios trocariam de branch uma por baixo da outra. As etapas de spec e planejamento só mexem em `docs/` e podem rodar em paralelo.
