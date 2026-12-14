@@ -49,6 +49,10 @@ Use como base, não como limite. O que importa é achar o que pode dar errado em
 - **Cada teste falharia se o comportamento estivesse errado?** Asserção mais frouxa que o critério (`isNotNull` onde o critério fixa um valor, conferir só o tamanho da lista, só o status sem o corpo), mock que devolve o próprio valor esperado, teste que não exercita o código do pacote: tudo isso é bloqueante.
 - **Testes congelados:** compare os testes com o que foi registrado como "falhando" no `pacotes.md`. Teste afrouxado, apagado, pulado (`@Disabled`, `.skip`, `xit`) ou com a asserção trocada para passar é bloqueante.
 - Nenhum teste genérico (tipo de retorno, estrutura de classe, getter).
+- **Pacote de bug (`AJ-NN` de tipo bug):** é bloqueante se faltar o teste `[regressão]`; se não houver prova de que ele falhava antes da correção pelo motivo do bug (o resumo no `pacotes.md` e o log `AJ-NN-regressao-antes.log`); se a asserção não verificar a regra de negócio descrita no `AJ-NN.md` (por exemplo, só confere que não deu erro); ou se o nível estiver errado (unitário com tudo mockado para um bug que está na consulta ao banco ou no contrato).
+
+### Regras aprendidas
+- Se a pasta raiz tiver `.semana/regras-aprendidas.md`, confira cada regra que vale para o pacote (campo **Vale para**). Violação de uma regra aprovada é **bloqueante**: cite o `RA-NN` e o trecho. Se a regra parecer não fazer sentido neste caso, não ignore: aponte ao dev no relatório.
 
 ### Banco de dados
 - **Lentidão:** a query filtra por coluna com índice? Busca tudo e filtra em memória? Falta paginação numa listagem que pode crescer? `LIKE '%texto'`, função sobre coluna no `WHERE` ou ordenação sem índice em tabela grande?

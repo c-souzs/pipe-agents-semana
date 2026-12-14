@@ -61,6 +61,12 @@ Para cada pedido do dev (do teste manual, de um comentário no MR, de uma ideia 
 
 **Na dúvida, pergunte ao dev.** Não decida sozinho para encurtar o caminho.
 
+**Bug sempre vira teste de regressão.** Se o pedido é um bug, classifique:
+- **bug de código:** o sistema não faz o que a spec já diz, ou falha tecnicamente (erro, dado corrompido, lentidão, N+1);
+- **bug de regra de negócio:** o resultado viola uma regra do negócio (cálculo, permissão, estado, prazo, valor). Se a spec já tinha a regra e o código errou, é ajuste pequeno. Se a spec não tinha a regra ou estava errada, é ajuste grande: volta para o segunda-feira, e o quarta-feira inclui o teste de regressão no plano.
+
+Para todo bug, escreva a regra violada e os passos para reproduzir, com dados concretos e inventados. Essa descrição é o teste de regressão: ele precisa reproduzir o bug, falhar no código de hoje e passar depois da correção. Um bug sem teste que o reproduza não está corrigido.
+
 ### Pequeno → pacote de ajuste
 1. Escreva `docs/<pasta>/impl/ajustes/AJ-NN.md` (próximo número livre):
 
@@ -68,19 +74,22 @@ Para cada pedido do dev (do teste manual, de um comentário no MR, de uma ideia 
 # AJ-01 — <título curto>
 
 **Origem:** teste manual do dev | comentário no MR <link> | pedido do dev
-**Tipo:** bug (o código não faz o que a spec diz) | ajuste de detalhe
+**Tipo:** bug de código | bug de regra de negócio | ajuste de detalhe
+**Regra violada:** <a regra, em uma frase de negócio: "pedido cancelado não recebe desconto"> (só para bug)
 **Repositório:** [back] meu-projeto-backend
 **Critério relacionado:** F2 (não muda o critério)
 
 ## O que acontece hoje
-<passos> → <o que acontece>
+<passos para reproduzir, com dados concretos e inventados> → <o que acontece>
 
 ## O que deve acontecer
 **Entrada:** <dados concretos> → **Saída esperada:** <resultado concreto>
 
 ## Testes
-- **TC-AJ01-1** — <cenário> · entrada → saída esperada · mocks
+- **TC-AJ01-1 [regressão]** — <a regra, como nome do teste> · entrada que reproduz o bug → saída correta · mocks · nível: unitário | integração
 <inclua o caso de erro ou de borda se o ajuste tiver>
+
+Nível do teste de regressão: o mais baixo que pega o bug. Unitário se o erro está numa regra ou num cálculo; integração se está no contrato da API, na consulta ao banco, na transação ou na ligação entre camadas (e só onde o repositório já tem testes de integração; se não tiver, diga ao dev).
 
 ## Onde provavelmente está
 <arquivos e linhas que você encontrou, para orientar; quem decide como corrigir é o quinta-feira>
@@ -96,6 +105,36 @@ Para cada pedido do dev (do teste manual, de um comentário no MR, de uma ideia 
 2. Garanta que o `contexto.md` está atualizado (ele vai servir de ponto de partida).
 3. Diga ao dev que o próximo passo é o segunda-feira atualizar a spec (ou abrir uma issue nova), a partir do `contexto.md`. Você não escreve spec, plano técnico nem plano de testes.
 
-## 4. Dúvidas
+## 4. Registro de lições
+
+É daqui que o fluxo aprende: a skill `retrospectiva` lê este registro e propõe regras ao dev. Registre em `.semana/licoes.md`, na pasta raiz (crie com o cabeçalho abaixo se não existir), **uma linha por lição**:
+
+```markdown
+# Lições do projeto
+
+Registro do sábado: bugs, bloqueantes da revisão e correções ou pedidos repetidos do dev.
+A retrospectiva (skill `retrospectiva`) lê as entradas pendentes e propõe regras ao dev.
+Formato: data · issue · tipo · área · o que aconteceu · causa · regra que teria evitado · fonte · status
+
+- 2026-12-13 · #42 · bug-de-regra · [back] pedidos/desconto · desconto aplicado em pedido cancelado · cálculo não conferia o status · "cálculos de valor conferem o status do pedido" · impl/ajustes/AJ-01.md · pendente
+```
+
+**Tipos:** `bug-de-codigo`, `bug-de-regra`, `bloqueante-da-revisao`, `correcao-do-dev` (o dev corrigiu um jeito de fazer), `pedido-repetido` (o dev pediu a mesma coisa de novo), `processo` (uma etapa do fluxo falhou: limite de rodadas, teste que passou antes do código, passo esquecido).
+
+**Quando registrar:**
+- **Bug:** quando o pacote de ajuste de um bug for commitado.
+- **Fim da issue** (depois de abrir o MR):
+  - os **bloqueantes** dos relatórios em `impl/revisoes/` (só o título e a causa; sugestões não entram);
+  - as **instruções do dev** registradas no `handoff.md`. Se uma delas repete algo que já está no registro ou em `.semana/regras-aprendidas.md`, use `pedido-repetido` e cite a entrada ou a regra. Se o dev pediu para "virar regra", escreva isso na entrada;
+  - os problemas de **processo** (pacote que chegou ao limite de rodadas, revisão final que precisou de 2 rodadas).
+
+**Regras do registro:**
+- Uma linha, sem copiar código, logs ou relatórios: cite a fonte.
+- A "causa" é a de verdade, não o sintoma. A "regra que teria evitado" é concreta e verificável.
+- Nunca dados reais, segredos ou dados pessoais. Exemplos só com dados inventados.
+- Bug que viola uma regra já aprovada em `.semana/regras-aprendidas.md`: cite o `RA-NN` na entrada. É sinal de que a regra não está funcionando.
+- Depois de registrar, conte as entradas `pendente`. Se forem 5 ou mais, diga no `## Estado`: "N lições pendentes: vale rodar a retrospectiva."
+
+## 5. Dúvidas
 
 Responda com base no que existe: pasta da issue, `contexto.md`, commits, código. Cite arquivo e linha. Se a resposta depende de algo que você não confirmou, diga que não sabe e o que precisaria olhar.

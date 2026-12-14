@@ -106,6 +106,17 @@ Diferenças em relação ao Claude Code:
 
 **Quem mantém o repositório:** não edite `cursor/` à mão. Edite `plugins/semana/` e rode `python3 tools/gerar_cursor.py` para gerar a versão do Cursor de novo. Depois de mexer no guard, rode os testes: `python3 tools/test_guard.py`.
 
+## Bugs e aprendizado contínuo
+
+**Todo bug vira teste de regressão.** Um bug relatado (`/semana:iniciar bug issue 37: <o que aconteceu>`, ou encontrado no teste manual) passa pela triagem do Sábado, que registra a regra violada e os passos para reproduzir. O Quinta-feira escreve primeiro um teste que reproduz o bug e falha no código de hoje, pelo motivo do bug, no nível mais baixo que o pega (unitário ou integração). Só depois ele corrige. O Sexta-feira bloqueia a correção sem esse teste ou sem a prova de que ele falhava antes. Quando o bug é de regra de negócio que faltava na spec, ele volta ao fluxo, e o Quarta-feira inclui o teste `[regressão]` no plano.
+
+**O fluxo aprende com o projeto**, em três arquivos na pasta raiz que vão para o git:
+- `.semana/licoes.md`: o Sábado registra uma linha por bug corrigido e, no fim de cada issue, os bloqueantes da revisão, as correções e os pedidos repetidos do dev e os problemas de processo.
+- `.semana/regras-aprendidas.md`: as regras que você aprovou. Todos os agentes leem e seguem esse arquivo, e o Sexta-feira bloqueia o que violar uma regra.
+- `.semana/propostas-plugin.md`: lições sobre o próprio fluxo, para levar a este repositório.
+
+Para consolidar, rode `/semana:retrospectiva` (no Cursor, `/retrospectiva`). A skill agrupa o que se repete (3 ocorrências, ou 1 se for grave), propõe regras concretas e grava só as que você aprovar. O arquivo tem um limite de 30 regras, para não pesar no contexto. O coordenador sugere a retrospectiva quando há 5 ou mais lições pendentes. Para transformar algo em regra na hora, diga no chat que aquilo deve "virar regra".
+
 ## Guards: segredos e dados sensíveis
 
 O plugin traz um guard que roda como hook, fora do modelo: mesmo que um agente tente, a ferramenta bloqueia.

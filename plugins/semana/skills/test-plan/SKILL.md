@@ -65,6 +65,10 @@ Se um teste não aponta para um critério F ou T, ele sai do plano.
 - Os exemplos listados embaixo de cada critério no spec e no tech-plan são o ponto de partida: cada um vira um teste ou uma linha de teste parametrizado. O caso difícil apontado ali é obrigatório.
 - Limites que aparecem em regras de negócio (tamanho máximo, quantidade, data, valor) sempre ganham teste de borda: no limite, um abaixo e um acima.
 
+**Testes de regressão.** Quando a issue nasce de um bug (a issue diz que é bug, ou o ponto de partida é o `contexto.md` de uma triagem do sábado), cada bug relatado ganha um teste marcado `[regressão]`: ele reproduz o bug com os dados do relato (inventados, nunca reais), falha no código de hoje e prova a regra violada. Nível: o mais baixo que pega o bug (unitário para regra e cálculo; integração para contrato, consulta, transação, e só onde o repositório já tem integração). O nome do teste é a regra de negócio, não o número do bug. Esse teste não conta como "teste para subir cobertura": ele existe porque algo quebrou de verdade.
+
+**Histórico do projeto.** Se a pasta raiz tiver `.semana/licoes.md` ou `.semana/regras-aprendidas.md`, veja quais bugs e regras tocam as áreas desta issue. Área com bug repetido ganha atenção extra nos testes de erro, de borda e de edge case.
+
 ## 4. Montar os testes
 
 - **Todo critério F e T tem pelo menos um teste.** Critério sem teste é erro. Critério que você não consegue transformar em teste volta para quem escreveu (F → Segunda-feira, T → Terça-feira): aponte ao dev, não reescreva o critério.

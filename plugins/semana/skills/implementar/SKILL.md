@@ -116,7 +116,14 @@ Quando o último pacote for aprovado e commitado:
 
 ## Pacote de ajuste
 
-Depois do teste manual, um ajuste pequeno chega como **pacote de ajuste** (`AJ-01`, `AJ-02`...), descrito em `docs/<pasta>/impl/ajustes/AJ-NN.md`. Ele segue o mesmo ciclo: teste que prova o ajuste (falhando) → código → revisão → commit. Ajuste que muda critério de aceite, contrato, dados ou escopo não é pequeno: pare e avise o dev, porque ele volta para o fluxo da semana.
+Depois do teste manual, um ajuste pequeno chega como **pacote de ajuste** (`AJ-01`, `AJ-02`...), descrito em `docs/<pasta>/impl/ajustes/AJ-NN.md`. Ele segue o mesmo ciclo: teste que prova o ajuste (falhando) → código → revisão → commit.
+
+**Pacote de bug (teste de regressão).** Quando o `AJ-NN.md` é de tipo bug:
+1. Escreva primeiro o teste `[regressão]` descrito nele, no nível indicado. O nome do teste descreve a regra de negócio ("não aplica desconto em pedido cancelado"), não o número do bug.
+2. Rode no código **sem a correção** e confirme que ele falha **pelo motivo do bug**: a asserção da regra falha com o valor errado que o dev viu. Falha de compilação, de configuração ou de mock não conta. Guarde o log dessa execução (`/tmp/semana/<pasta>/AJ-NN-regressao-antes.log`) e registre no `pacotes.md` o resumo da falha.
+3. Se você não conseguir reproduzir o bug num teste, pare e pergunte ao dev. Não corrija um bug que você não reproduziu.
+4. Corrija o código e rode de novo: o teste de regressão passa e a suíte inteira continua verde. Guarde o log (`AJ-NN-regressao-depois.log`).
+5. O teste de regressão nunca é apagado nem afrouxado depois. Ele fica na suíte para o bug não voltar. Ajuste que muda critério de aceite, contrato, dados ou escopo não é pequeno: pare e avise o dev, porque ele volta para o fluxo da semana.
 
 ## Modelo do impl/pacotes.md
 
