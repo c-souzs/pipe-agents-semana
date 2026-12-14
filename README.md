@@ -57,13 +57,13 @@ docs/042-adicionar-filtro-por/
 
 ## Requisitos
 
-- [Claude Code](https://code.claude.com) com acesso aos modelos Opus 5.5, Sonnet 5.5 e Haiku 5.5.
+- [Claude Code](https://code.claude.com) ou Cursor (Grok Build), com acesso aos modelos Opus 5.5, Sonnet 5.5 e Haiku 5.5.
 - `git` e o [`glab`](https://gitlab.com/gitlab-org/cli) autenticado no GitLab dos seus projetos (para buscar issues e abrir MRs).
 - Python 3 (para o validador do plano técnico).
 
-## Instalação
+## Instalação no Claude Code
 
-Este repositório é privado. Antes de instalar, você precisa:
+Este repositório é privado. Antes de instalar (no Claude Code ou no Cursor), você precisa:
 
 1. **Acesso ao repositório:** peça ao dono para te adicionar como colaborador.
 2. **Credencial git que funcione sem perguntar senha**, porque o Claude Code não responde prompts. Use uma destas:
@@ -74,11 +74,35 @@ Este repositório é privado. Antes de instalar, você precisa:
 Depois, dentro do Claude Code:
 
 ```
-/plugin marketplace add <usuario-do-github>/pipe-agents-semana
+/plugin marketplace add c-souzs/pipe-agents-semana
 /plugin install semana@pipe-agents-semana
 ```
 
 Para receber atualizações: em `/plugin` → **Marketplaces** → `pipe-agents-semana`, ligue o auto-update. Ou atualize quando quiser com `/plugin marketplace update pipe-agents-semana`.
+
+## Instalação no Cursor (Grok Build)
+
+O mesmo fluxo roda no Cursor, com subagentes próprios em `cursor/agents/` e as mesmas skills do plugin.
+
+```bash
+git clone git@github.com:c-souzs/pipe-agents-semana.git
+cd pipe-agents-semana
+bash cursor/instalar.sh
+```
+
+O script copia os subagentes para `~/.cursor/agents/` e as skills para `~/.agents/skills/`. Depois, abra uma conversa nova no Cursor, na pasta raiz do projeto, e use:
+
+```
+/semana issue 42
+```
+
+Diferenças em relação ao Claude Code:
+- O comando é `/semana`, sem o prefixo do plugin.
+- O Cursor não liga skills a um subagente pelo frontmatter. Cada subagente traz no texto quais skills deve carregar.
+- O modelo de cada subagente vem do campo `model` (`claude-opus-5-5[effort=medium]`, `claude-sonnet-5-5`, `claude-haiku-5-5`). Se o seu plano não tiver um desses modelos, troque pelo que tiver.
+- Para atualizar: `git pull` e rode o `instalar.sh` de novo.
+
+**Quem mantém o repositório:** não edite `cursor/` à mão. Edite `plugins/semana/` e rode `python3 tools/gerar_cursor.py` para gerar a versão do Cursor de novo.
 
 ## Uso
 
@@ -108,30 +132,6 @@ claude plugin install semana@pipe-agents-semana
 ```
 
 Se você também tiver os mesmos subagentes e skills instalados em `~/.claude/agents/` e `~/.claude/skills/`, remova essas cópias para não ter duas versões carregadas.
-
-## Cursor (Grok Build)
-
-O mesmo fluxo roda no Cursor, com subagentes próprios em `cursor/agents/` e as mesmas skills do plugin.
-
-```bash
-git clone git@github.com:<usuario>/pipe-agents-semana.git
-cd pipe-agents-semana
-bash cursor/instalar.sh
-```
-
-O script copia os subagentes para `~/.cursor/agents/` e as skills para `~/.agents/skills/`. Depois, abra uma conversa nova no Cursor, na pasta raiz do projeto, e use:
-
-```
-/semana issue 42
-```
-
-Diferenças em relação ao Claude Code:
-- O comando é `/semana`, sem o prefixo do plugin.
-- O Cursor não liga skills a um subagente pelo frontmatter. Cada subagente traz no texto quais skills deve carregar.
-- O modelo de cada subagente vem do campo `model` (`claude-opus-5-5[effort=medium]`, `claude-sonnet-5-5`, `claude-haiku-5-5`). Se o seu plano não tiver um desses modelos, troque pelo que tiver.
-- Para atualizar: `git pull` e rode o `instalar.sh` de novo.
-
-**Quem mantém o repositório:** não edite `cursor/` à mão. Edite `plugins/semana/` e rode `python3 tools/gerar_cursor.py` para gerar a versão do Cursor de novo.
 
 ## Créditos
 
