@@ -25,9 +25,14 @@ done
 rm -rf "$SKILLS_DIR/semana"
 cp -r "$REPO"/cursor/skills/semana "$SKILLS_DIR/semana"
 
-# caminhos que no plugin apontam para a pasta do plugin
-grep -rl '${CLAUDE_PLUGIN_ROOT}/skills/' "$SKILLS_DIR" 2>/dev/null | while read -r f; do
-  sed -i.bak 's#${CLAUDE_PLUGIN_ROOT}/skills/#~/.agents/skills/#g' "$f" && rm -f "$f.bak"
+# caminhos que no plugin apontam para a pasta do plugin, e comandos sem o prefixo do plugin
+for dir in "$REPO"/plugins/semana/skills/*/; do
+  nome="$(basename "$dir")"
+  [ "$nome" = "iniciar" ] && continue
+  find "$SKILLS_DIR/$nome" -name '*.md' | while read -r f; do
+    sed -i.bak -e 's#${CLAUDE_PLUGIN_ROOT}/skills/#~/.agents/skills/#g' \
+               -e 's#/semana:iniciar#/semana#g' -e 's#/semana:#/#g' "$f" && rm -f "$f.bak"
+  done
 done
 
 ls "$SKILLS_DIR"

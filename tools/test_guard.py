@@ -287,6 +287,10 @@ class TestRevisao(Base):
             ("quinta-feira", "git -c user.name=x commit -m 'P1'", False),
             ("explorador", "git -C ../outro-repo log --oneline", False),
             ("explorador", "git -C ../outro-repo checkout main", True),
+            ("domingo", "cp /tmp/explorador/planejamento/sprint/42.md docs/planejamento/2026-12-14-sprint/issues/", False),
+            ("domingo", "glab api --method POST projects/1/issues/3/links -f target_issue_iid=4", False),
+            ("domingo", "echo x > docs/042-x/spec.md", True),
+            ("domingo", "git commit -m x", True),
         ]
         for papel, cmd, bloqueia in casos:
             self.assertEqual(self.negado(self.claude_como(papel, "Bash", command=cmd)), bloqueia, "%s: %s" % (papel, cmd))

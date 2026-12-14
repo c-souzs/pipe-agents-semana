@@ -6,6 +6,7 @@ Cada dia da semana é um subagente com um papel só:
 
 | Subagente | Papel | Entrega | Modelo |
 | --- | --- | --- | --- |
+| `domingo` | Planeja várias issues: ordem e divisão entre devs | `docs/planejamento/` | Opus 5.5 · esforço médio |
 | `segunda-feira` | Spec funcional: o "o quê" | `spec.md` (critérios F) | Opus 5.5 · esforço médio |
 | `terca-feira` | Plano técnico: o "como" | `tech/tech-plan.md` (critérios T) | Opus 5.5 · esforço médio |
 | `quarta-feira` | Plano de testes e pacotes | `tests/test-plan.md` | Opus 5.5 · esforço médio |
@@ -15,6 +16,8 @@ Cada dia da semana é um subagente com um papel só:
 | `explorador` | Buscas, comandos e logs, barato | resumo com evidência | Haiku 5.5 |
 
 ## Como funciona
+
+Antes da semana, opcional: `/semana:planejar` lê um conjunto de issues e devolve a ordem de implementação (dependências, ondas, caminho crítico) e a divisão entre os devs. Depois, cada issue passa pelo fluxo:
 
 ```
 /semana:iniciar issue 42
@@ -86,7 +89,7 @@ bash cursor/instalar.sh
 ```
 
 O script instala os subagentes em `~/.cursor/agents/` e as skills em `~/.agents/skills/`, e acrescenta os hooks ao `~/.cursor/hooks.json` sem apagar os que você já tem. Para atualizar: `git pull` e rode o script de novo.
-- No Cursor, os comandos não têm o prefixo `semana:`: o comando principal é `/semana issue 42`, e os outros são `/configurar-guards`, `/retrospectiva` e `/relatorio-skills`.
+- No Cursor, os comandos não têm o prefixo `semana:`: o comando principal é `/semana issue 42`, e os outros são `/planejar`, `/configurar-guards`, `/retrospectiva` e `/relatorio-skills`.
 - Se o seu plano não tiver um dos modelos, troque o campo `model` em `cursor/agents/`.
 
 **Nos dois:** desligue a assinatura automática de coautoria. No Claude Code, acrescente ao `~/.claude/settings.json`:
@@ -108,6 +111,14 @@ Também aceita o link da issue. Para ajustar algo que já foi implementado, incl
 ```
 /semana:iniciar ajuste issue 37: a mensagem de erro do login está errada
 ```
+
+Para planejar várias issues antes (ordem e divisão entre devs):
+
+```
+/semana:planejar #3 #4 #7 #9 devs: ana (back), bruno (front) nome: sprint-12
+```
+
+O plano fica em `docs/planejamento/<data>-<nome>/plano.md`. Nada muda no GitLab sem a sua aprovação. Ao iniciar uma issue, o coordenador avisa se alguma dependência dela no plano ainda não foi concluída.
 
 Dicas:
 - **Uma issue por vez em cada repositório.** Duas sessões implementando issues diferentes nos mesmos repositórios trocariam de branch uma por baixo da outra. As etapas de spec e planejamento só mexem em `docs/` e podem rodar em paralelo.

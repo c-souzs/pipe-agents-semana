@@ -635,6 +635,7 @@ PAPEIS = {
     "sexta-feira": {"escrita": ["docs/*/impl/revisoes/**"], "git": set()},
     "sabado": {"escrita": ["docs/**", ".semana/licoes.md"], "git": {"push"}},
     "explorador": {"escrita": [], "git": set()},
+    "domingo": {"escrita": ["docs/planejamento/**"], "git": set()},
     "quinta-feira": {"escrita": "*", "git": GIT_ESCRITA - {"push", "clean"}},
 }
 PROGRAMAS_QUE_ESCREVEM = {"rm", "rmdir", "mv", "cp", "touch", "truncate", "tee", "chmod", "chown", "ln",

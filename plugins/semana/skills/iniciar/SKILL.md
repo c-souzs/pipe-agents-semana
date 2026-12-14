@@ -37,9 +37,10 @@ Se existir `docs/<pasta-da-issue>/handoff.md`, leia-o antes da tabela: ele diz o
 
 Diga ao dev em uma linha onde a issue está e o que vem agora. Se o handoff tiver perguntas abertas, mostre-as de novo ao dev antes de seguir.
 
-4. **Guards.** Se a pasta raiz não tiver `.semana/guards.json`, avise o dev uma vez, numa linha: os guards padrão estão ativos (segredos, `.env`, CPF, CNPJ, cartão), e `/semana:configurar-guards` adapta a proteção ao projeto. Não bloqueie o fluxo por isso.
-5. **Bug relatado** ("/semana:iniciar bug issue 37: <o que aconteceu>"): mesmo caminho do pedido de ajuste (seção 5). Diga ao sabado que é um bug: ele registra a regra violada e o quinta-feira começa pelo teste de regressão.
-6. **Pedido de ajuste** ("/semana:iniciar ajuste issue 37: ..."): vá direto para a seção 5.
+4. **Dependências do plano.** Se existir `docs/planejamento/*/plano.md` com esta issue na tabela **Dependências** (tipo explícita ou status confirmada), peça ao `semana:explorador` o estado das issues de que ela depende (`glab issue view <iid> -R <projeto> --output json` e se há MR mergeado). Se alguma não estiver concluída, avise o dev em uma linha ("A #3 depende da #4, que ainda está aberta (plano <nome>). Seguir mesmo assim?") e espere. É um aviso, não uma trava: quem decide é o dev. Sem plano, siga direto.
+5. **Guards.** Se a pasta raiz não tiver `.semana/guards.json`, avise o dev uma vez, numa linha: os guards padrão estão ativos (segredos, `.env`, CPF, CNPJ, cartão), e `/semana:configurar-guards` adapta a proteção ao projeto. Não bloqueie o fluxo por isso.
+6. **Bug relatado** ("/semana:iniciar bug issue 37: <o que aconteceu>"): mesmo caminho do pedido de ajuste (seção 5). Diga ao sabado que é um bug: ele registra a regra violada e o quinta-feira começa pelo teste de regressão.
+7. **Pedido de ajuste** ("/semana:iniciar ajuste issue 37: ..."): vá direto para a seção 5.
 
 ## 1. Como chamar os subagentes
 
