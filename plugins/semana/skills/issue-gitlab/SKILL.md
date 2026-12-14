@@ -131,6 +131,13 @@ Copie o texto da issue como está. Seu resumo e sua interpretação vão para a 
 
 ## 7. Depois da pasta pronta
 
+- **Abrir no editor:** logo depois de **criar** a pasta da issue (com o `issue.md` e as imagens já gravados), abra a pasta `docs/` no editor, para o dev acompanhar a issue e tudo o que for sendo escrito nela:
+
+  ```bash
+  if command -v code >/dev/null 2>&1; then code docs; elif command -v cursor >/dev/null 2>&1; then cursor docs; fi
+  ```
+
+  Rode na pasta raiz. Só na criação: ao retomar uma issue cuja pasta já existia, não abra de novo. Se nenhum dos dois comandos existir (sessão remota, sem editor), siga sem abrir e diga ao coordenador o caminho da pasta. Se o dev pedir para não abrir o editor, não abra.
 - Se você é o segunda-feira: a spec funcional vai em `docs/<pasta>/spec.md`, com a skill `spec-funcional`.
 - Se você é o sábado reconstruindo uma implementação anterior: o próximo passo é o `contexto.md`, com a skill `reconstruir-contexto`.
 - ADRs da issue vão em `docs/<pasta>/adr/NNN-titulo.md`, numerados a partir de `001` dentro da pasta de cada issue, gerados com a `create-adr`. Use o próximo número livre da pasta, porque o Terça-feira grava os ADRs técnicos ali também. Cada decisão principal ganha uma linha `AD-NNN` no `.specs/STATE.md` da issue, com o caminho do ADR na justificativa.
