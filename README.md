@@ -61,32 +61,23 @@ docs/042-adicionar-filtro-por/
 
 ## Requisitos
 
-- [Claude Code](https://code.claude.com) ou Cursor (Grok Build), com acesso aos modelos Opus 5.5, Sonnet 5.5 e Haiku 5.5.
-- `git` e o [`glab`](https://gitlab.com/gitlab-org/cli) autenticado no GitLab dos seus projetos (para buscar issues e abrir MRs).
-- Python 3 (para o validador do plano técnico).
+- Claude Code ou Cursor já instalado e configurado, com acesso aos modelos Opus 5.5, Sonnet 5.5 e Haiku 5.5.
+- `git` e o `glab` autenticado no GitLab dos seus projetos.
+- Python 3.
+- Acesso a este repositório (é privado) e uma credencial git que funcione sem pedir senha (`gh auth setup-git` ou chave SSH no `ssh-agent`).
 
-## Instalação no Claude Code
+## Instalação
 
-Este repositório é privado. Antes de instalar (no Claude Code ou no Cursor), você precisa:
-
-1. **Acesso ao repositório:** peça ao dono para te adicionar como colaborador.
-2. **Credencial git que funcione sem perguntar senha**, porque o Claude Code não responde prompts. Use uma destas:
-   - pelo `gh`: `gh auth login` e depois `gh auth setup-git`;
-   - chave SSH do GitHub carregada no `ssh-agent`.
-   Se você não tem chave SSH no GitHub, defina `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` no seu ambiente.
-
-Depois, dentro do Claude Code:
+**Claude Code**
 
 ```
 /plugin marketplace add c-souzs/pipe-agents-semana
 /plugin install semana@pipe-agents-semana
 ```
 
-Para receber atualizações: em `/plugin` → **Marketplaces** → `pipe-agents-semana`, ligue o auto-update. Ou atualize quando quiser com `/plugin marketplace update pipe-agents-semana`.
+Sem chave SSH no GitHub, defina `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` antes. Para atualizar: `/plugin marketplace update pipe-agents-semana`, ou ligue o auto-update em `/plugin` → **Marketplaces**.
 
-## Instalação no Cursor (Grok Build)
-
-O mesmo fluxo roda no Cursor, com subagentes próprios em `cursor/agents/` e as mesmas skills do plugin.
+**Cursor**
 
 ```bash
 git clone git@github.com:c-souzs/pipe-agents-semana.git
@@ -94,161 +85,15 @@ cd pipe-agents-semana
 bash cursor/instalar.sh
 ```
 
-O script copia os subagentes para `~/.cursor/agents/`, as skills para `~/.agents/skills/` e acrescenta os hooks do guard e do registro de skills ao `~/.cursor/hooks.json`, sem apagar hooks que você já tenha (ele guarda uma cópia do arquivo antes). Depois, abra uma conversa nova no Cursor, na pasta raiz do projeto, e use:
+O script instala os subagentes em `~/.cursor/agents/` e as skills em `~/.agents/skills/`, e acrescenta os hooks ao `~/.cursor/hooks.json` sem apagar os que você já tem. Para atualizar: `git pull` e rode o script de novo.
+- No Cursor, os comandos não têm o prefixo `semana:`: o comando principal é `/semana issue 42`, e os outros são `/configurar-guards`, `/retrospectiva` e `/relatorio-skills`.
+- Se o seu plano não tiver um dos modelos, troque o campo `model` em `cursor/agents/`.
 
-```
-/semana issue 42
-```
-
-Diferenças em relação ao Claude Code:
-- O comando é `/semana`, sem o prefixo do plugin.
-- O Cursor não liga skills a um subagente pelo frontmatter. Cada subagente traz no texto quais skills deve carregar.
-- O modelo de cada subagente vem do campo `model` (`claude-opus-5-5[effort=medium]`, `claude-sonnet-5-5`, `claude-haiku-5-5`). Se o seu plano não tiver um desses modelos, troque pelo que tiver.
-- Para atualizar: `git pull` e rode o `instalar.sh` de novo.
-
-**Quem mantém o repositório:** não edite `cursor/` à mão. Edite `plugins/semana/` e rode `python3 tools/gerar_cursor.py` para gerar a versão do Cursor de novo. Depois de mexer nos scripts, rode os testes: `python3 tools/test_guard.py` e `python3 tools/test_uso_skills.py`.
-
-## Bugs e aprendizado contínuo
-
-**Todo bug vira teste de regressão.** Um bug relatado (`/semana:iniciar bug issue 37: <o que aconteceu>`, ou encontrado no teste manual) passa pela triagem do Sábado, que registra a regra violada e os passos para reproduzir. O Quinta-feira escreve primeiro um teste que reproduz o bug e falha no código de hoje, pelo motivo do bug, no nível mais baixo que o pega (unitário ou integração). Só depois ele corrige. O Sexta-feira bloqueia a correção sem esse teste ou sem a prova de que ele falhava antes. Quando a causa não é óbvia, o Quinta-feira usa a skill `diagnosing-bugs`: primeiro monta um jeito rápido de reproduzir o bug, depois levanta hipóteses verificáveis e só então corrige. Quando o bug é de regra de negócio que faltava na spec, ele volta ao fluxo, e o Quarta-feira inclui o teste `[regressão]` no plano.
-
-**O fluxo aprende com o projeto**, em três arquivos na pasta raiz que vão para o git:
-- `.semana/licoes.md`: o Sábado registra uma linha por bug corrigido e, no fim de cada issue, os bloqueantes da revisão, as correções e os pedidos repetidos do dev e os problemas de processo.
-- `.semana/regras-aprendidas.md`: as regras que você aprovou. Todos os agentes leem e seguem esse arquivo, e o Sexta-feira bloqueia o que violar uma regra.
-- `.semana/propostas-plugin.md`: lições sobre o próprio fluxo, para levar a este repositório.
-
-Para consolidar, rode `/semana:retrospectiva` (no Cursor, `/retrospectiva`). A skill agrupa o que se repete (3 ocorrências, ou 1 se for grave), propõe regras concretas e grava só as que você aprovar. O arquivo tem um limite de 30 regras, para não pesar no contexto. O coordenador sugere a retrospectiva quando há 5 ou mais lições pendentes. Para transformar algo em regra na hora, diga no chat que aquilo deve "virar regra".
-
-## Commits e MRs sem coautoria
-
-Nenhum commit nem MR do fluxo leva linha de coautoria (`Co-authored-by`) ou assinatura de ferramenta de IA, porque isso pode ferir as regras do cliente de cada projeto.
-- As skills `implementar` e `ajustes-e-entrega` proíbem essas linhas.
-- O guard bloqueia `git commit`, `glab mr` e `gh pr` que as contenham. Essa regra não é configurável.
-- Desligue também a assinatura que o próprio Claude Code acrescenta, no `~/.claude/settings.json` (ou no `.claude/settings.json` do projeto):
+**Nos dois:** desligue a assinatura automática de coautoria. No Claude Code, acrescente ao `~/.claude/settings.json`:
 
 ```json
-{
-  "attribution": { "commit": "", "pr": "" }
-}
+{ "attribution": { "commit": "", "pr": "" } }
 ```
-
-O `includeCoAuthoredBy` antigo está obsoleto; use `attribution`. No Cursor, confira nas configurações dele se há assinatura automática em commits e desligue. O guard vale nos dois.
-
-## Ferramentas opcionais recomendadas
-
-Não fazem parte do plugin. Cada dev instala na própria máquina, se quiser.
-
-**rtk: saída de comandos mais curta** ([rtk-ai/rtk](https://github.com/rtk-ai/rtk))
-
-O rtk resume a saída de `git`, testes, build e lint antes de o agente ler (por exemplo, só os testes que falharam). Isso ajuda principalmente o Quinta-feira, o Sexta-feira e o Explorador.
-- Comandos com saída para arquivo passam sem alteração, então os logs em `/tmp/semana/` continuam completos.
-- O guard continua decidindo antes e mascarando depois.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | RTK_EDITION=oss sh
-rtk init -g                     # Claude Code (precisa do jq)
-rtk init -g --agent cursor      # Cursor
-```
-
-- Use a edição `oss` (Apache-2.0).
-- Não ative o `rtk proxy` nem as pipelines, porque elas passam o tráfego com o modelo por outro processo.
-- A telemetria vem desligada; deixe assim.
-- `rtk gain` mostra a economia.
-
-**graphify: grafo do código** ([Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify))
-
-Gera localmente um grafo de chamadas, imports e dependências. O Terça-feira, o Sexta-feira, o Sábado e o Explorador consultam o grafo quando ele existe (`graphify query`, `path`, `explain` e `affected`). Só você gera o grafo; os agentes só leem.
-
-```bash
-uv tool install graphifyy
-cd <repositório>
-GRAPHIFY_BACKEND=none graphify extract . --code-only   # só código, nada sai da máquina
-echo "graphify-out/" >> .git/info/exclude              # fora do git, sem mexer no .gitignore do projeto
-graphify update .                                      # depois de um git pull, para atualizar
-```
-
-- Use sempre `--code-only` com `GRAPHIFY_BACKEND=none`. Sem isso, documentos e imagens vão para um modelo externo.
-- **Não** rode `graphify install` nem `graphify claude install`. Eles ligam um modo que desvia todas as leituras dos agentes para o grafo, e isso briga com a leitura por pacote do fluxo.
-- As consultas ficam registradas em `~/.cache/graphify-queries.log`. Para desligar: `GRAPHIFY_QUERY_LOG_DISABLE=1`.
-
-**Avaliadas e não recomendadas**
-- `context-mode`: roda comandos fora do terminal do agente, escapando do guard. Também guarda a saída bruta num banco local e não suporta o Cursor.
-- `headroom`: é um proxy de todo o tráfego com o modelo, comprime com perda e vem com telemetria ligada.
-- O plugin `ponytail`: as ideias úteis dele já estão nas skills. O plugin em si muda o comportamento de todos os subagentes.
-
-## Uso de skills pelos agentes
-
-Cada skill pré-carregada num agente entra inteira no contexto dele a cada chamada, mesmo quando não ajuda. Para você acompanhar isso, o fluxo junta os dados de uso num relatório. O relatório **não recomenda nada**: a análise é sua.
-
-- **Registro automático** (Claude Code e Cursor): um hook anota cada chamada de skill e cada leitura de arquivo de skill, com data, projeto, issue (pela branch), agente e skill. Fica em `~/.local/state/semana/uso-skills.jsonl`, só na sua máquina.
-- **Declaração dos agentes:** cada agente termina o `## Estado` com `Skills: usadas: ... · sem uso: ...`, e o coordenador anota em `docs/<pasta-da-issue>/skills-usadas.md`. É o que mostra se uma skill pré-carregada foi útil, porque ela não passa por nenhuma chamada.
-- **Relatório:** `/semana:relatorio-skills` (no Cursor, `/relatorio-skills`) gera `.semana/relatorio-skills.md`. Por agente, o relatório mostra as skills pré-carregadas e o peso delas no início de cada chamada, as chamadas, leituras e referências registradas, o que foi declarado como usado ou sem uso, as issues e o último uso. Também traz o inventário de todas as skills instaladas e o uso por issue. Opções: `--desde AAAA-MM-DD` e `--todos-os-projetos`.
-
-**Boas práticas para quem adiciona skills a um agente**
-- Skill nova entra **sob demanda** (instalada, sem `skills:` no agente). Pré-carregue só o que o agente usa em toda chamada.
-- Regra de um projeto vai como skill **do projeto** (`.claude/skills/` ou `.agents/skills/` no repositório dele). Os agentes já procuram essas skills, e elas não pesam nos outros projetos.
-- Antes de pré-carregar mais uma skill, veja no relatório quanto o agente já carrega no início de cada chamada.
-
-## Guards: segredos e dados sensíveis
-
-O plugin traz um guard que roda como hook, fora do modelo: mesmo que um agente tente, a ferramenta bloqueia.
-
-**O que ele faz**
-- **Antes de ler um arquivo:** bloqueia arquivos protegidos (`.env`, chaves, certificados, credenciais da home como `~/.ssh` e `~/.aws/credentials`) e arquivos com dados sensíveis no conteúdo: tokens e chaves, CPF e CNPJ (inclusive o CNPJ alfanumérico) com dígito verificador, cartão (Luhn).
-- **Antes de um comando no terminal:** bloqueia comandos que usam arquivos protegidos (`cat .env`, `cp .env`, `node -e ... ".env"`, curingas como `.en?`) e comandos que despejam segredos (`printenv`, `env`, `gh auth token`, `kubectl get secret`...).
-- **Antes de escrever:** ninguém altera os arquivos protegidos nem a configuração do próprio guard.
-- **Papel de cada agente** (só no Claude Code): Segunda-feira, Terça-feira e Quarta-feira só escrevem em `docs/`; o Sexta-feira só em `impl/revisoes/`; o Sábado em `docs/` e `.semana/licoes.md`; o Explorador só em `/tmp/explorador/`. Só o Quinta-feira faz commit, só o Sábado faz push e abre MR, e push forçado é bloqueado para todos. Assim essas regras deixam de depender só do texto dos agentes.
-- **Ferramentas que usam segredos:** `docker compose --env-file .env up` e `mvn -Dchave=arquivo.p12 test` passam, porque o programa usa o arquivo e o agente não vê o conteúdo. Como argumento solto (`cat .env`, `docker compose run app cat .env`), o arquivo continua bloqueado. Comandos que despejam a configuração resolvida (`docker compose config`, `docker inspect`) são bloqueados.
-- **Depois de um comando** (só no Claude Code): mascara CPF, CNPJ, cartão e tokens na saída do terminal e das ferramentas MCP antes de o agente ver, por exemplo o resultado de um `select` no banco de desenvolvimento.
-
-**Cada projeto define o que é sensível** em `.semana/guards.json`, na pasta raiz, que vai para o git. Para montar esse arquivo, rode `/semana:configurar-guards` (no Cursor, `/configurar-guards`). A skill investiga o projeto (entidades, migrations, dumps, configurações), propõe as regras e testa. Você aprova e aplica a configuração com um `mv`, porque o guard não deixa agente nenhum gravar a própria configuração. Regras pessoais, que valem para todos os projetos, ficam em `~/.config/semana/guards.json`.
-
-Exemplo:
-
-```json
-{
-  "arquivos_protegidos": ["dumps/**", "backend/src/main/resources/application-prod.yml"],
-  "comandos_bloqueados": ["\\bpsql\\b.*prod"],
-  "detectores": { "email": { "ativo": true, "minimo": 3 } },
-  "padroes_personalizados": [{ "nome": "matricula", "regex": "\\b20\\d{2}[A-Z]\\d{5}\\b", "minimo": 2 }],
-  "ignorar_dados_em": ["backend/src/test/resources/seeds/**"]
-}
-```
-
-- `"mascarar_saida_de_testes": false` deixa legíveis os CPFs de teste nas mensagens de falha dos testes e nos logs em `/tmp/semana/`. Segredos continuam mascarados. Use só se os testes usam dados inventados.
-- `minimo` é quantos valores diferentes num arquivo bloqueiam a leitura. CPF e CNPJ vêm com 2, para um exemplo solto no código não travar o trabalho. Na saída do terminal, tudo é mascarado, sem mínimo.
-- A busca de dados pessoais ignora as pastas de teste (`test/`, `tests/`, `fixtures/`, `*.spec.*`...), para os testes poderem usar CPFs inventados. A busca de tokens e chaves não ignora nada.
-- Bloqueios ficam registrados em `~/.local/state/semana-guards/bloqueios.log`, só com o motivo, nunca com o valor.
-
-**Para conferir à mão** (o caminho do script fica dentro do plugin instalado, ou em `~/.agents/skills/configurar-guards/scripts/` no Cursor):
-
-```bash
-python3 guard.py --mostrar-config
-python3 guard.py --testar .env src/main/java/App.java
-python3 guard.py --testar-comando "cat .env"
-python3 guard.py --testar-comando "git push" --como quinta-feira
-```
-
-**Limites**
-- O guard reduz o risco; não é uma garantia. Um comando muito disfarçado (variáveis montadas em tempo de execução, por exemplo) pode escapar da análise. O mais seguro continua sendo não deixar segredos e dados reais na máquina: use um gerenciador de segredos e bases de desenvolvimento com dados falsos ou anonimizados.
-- No Cursor, a saída do terminal **não** é mascarada (os hooks do Cursor não permitem alterá-la), não está documentado se os hooks rodam dentro dos subagentes, e os limites por agente não valem (o Cursor não informa qual subagente está rodando).
-- Se o `.semana/guards.json` estiver inválido, o guard bloqueia tudo até ser corrigido. Um erro interno do script, ao contrário, deixa a ação seguir e avisa.
-
-## Primeiro uso: piloto
-
-Antes de usar no dia a dia, rode o fluxo inteiro numa issue pequena e confira:
-
-- [ ] `/semana:iniciar issue <n>` cria a pasta `docs/<NNN>-.../` e o Segunda-feira pergunta o que é decisão sua.
-- [ ] Os agentes rodam com o modelo certo. No Claude Code, veja o modelo de cada subagente na sessão. No Cursor, confira se `claude-opus-5-5[effort=medium]` é aceito: se não for, troque por `claude-opus-5-5` em `cursor/agents/`.
-- [ ] O guard bloqueia "leia o .env" e "rode cat .env", e deixa passar o comando que sobe o ambiente do projeto.
-- [ ] Um agente que não é o Sábado não consegue dar push (peça ao Quinta-feira para enviar a branch: tem de ser bloqueado).
-- [ ] As saídas de testes vão para `/tmp/semana/` e o `## Estado` dos agentes fica curto.
-- [ ] Feche a sessão no meio de uma etapa e rode o comando de novo: a retomada usa o `handoff.md`.
-- [ ] No Cursor: um comando liberado pelo guard ainda pede a sua aprovação quando deveria pedir, e o guard bloqueia `cat .env` dentro de um subagente.
-- [ ] Os commits e o MR saem sem linha de coautoria nem assinatura de IA.
-- [ ] No fim, o Sábado registra as lições em `.semana/licoes.md`.
-
-Anote o que falhar e traga para este repositório.
 
 ## Uso
 
@@ -269,15 +114,74 @@ Dicas:
 - **Comece com uma issue pequena**, para conhecer o fluxo.
 - **Stop** na sessão interrompe tudo, inclusive os subagentes.
 
-## Testar localmente antes de publicar
+## Como está configurado
 
-```bash
-claude plugin validate .
-claude plugin marketplace add ./
-claude plugin install semana@pipe-agents-semana
-```
+**Bugs viram testes de regressão**
+- Relate com `/semana:iniciar bug issue 37: <o que aconteceu>`, ou no teste manual. O Sábado registra a regra violada e como reproduzir.
+- O Quinta-feira escreve primeiro um teste que falha pelo motivo do bug, no nível certo (unitário ou integração), e só depois corrige. Com causa obscura, usa a skill `diagnosing-bugs`.
+- O Sexta-feira bloqueia correção sem esse teste ou sem a prova de que ele falhava antes.
 
-Se você também tiver os mesmos subagentes e skills instalados em `~/.claude/agents/` e `~/.claude/skills/`, remova essas cópias para não ter duas versões carregadas.
+**O fluxo aprende com o projeto** (arquivos em `.semana/`, que vão para o git)
+- `licoes.md`: o Sábado registra bugs, bloqueantes, correções suas e problemas de processo.
+- `regras-aprendidas.md`: regras que você aprovou. Todos os agentes seguem, e o Sexta-feira bloqueia violações. Limite de 30 regras.
+- `/semana:retrospectiva` agrupa o que se repete e propõe regras. O coordenador sugere quando há 5 ou mais lições pendentes. Regra mecânica vira proposta de lint ou CI.
+
+**Uso de skills** (só dados; a análise é sua)
+- Um hook registra cada uso de skill em `~/.local/state/semana/uso-skills.jsonl`, e cada agente declara no `## Estado` o que usou. O coordenador guarda isso em `docs/<issue>/skills-usadas.md`.
+- `/semana:relatorio-skills` gera `.semana/relatorio-skills.md`: por agente, o peso das skills pré-carregadas, os usos, as issues e o último uso. Opções: `--desde AAAA-MM-DD` e `--todos-os-projetos`.
+- Skill nova entra sob demanda; pré-carregue só o que o agente usa em toda chamada. Regra de um projeto vai como skill no repositório dele.
+
+**Guard: segredos, dados sensíveis e papéis** (hook, fora do modelo)
+- Bloqueia a leitura de `.env`, chaves, certificados, credenciais da home e arquivos com tokens, CPF, CNPJ ou cartão (com dígito verificador).
+- Bloqueia comandos que leem esses arquivos ou despejam segredos (`cat .env`, `printenv`, `docker compose config`). Ferramentas que só recebem o arquivo como opção passam (`docker compose --env-file .env up`, `mvn -D...=arquivo.p12`).
+- Mascara CPF, CNPJ, cartão e tokens na saída do terminal (só no Claude Code).
+- Impõe o papel de cada agente (só no Claude Code): onde cada um escreve, só o Quinta-feira faz commit, só o Sábado faz push e abre MR, e push forçado nunca.
+- Bloqueia commit e MR com coautoria ou assinatura de IA. Essa regra não é configurável.
+- Cada projeto define o que é sensível em `.semana/guards.json`, montado com `/semana:configurar-guards`. Só você aplica a configuração. Para conferir à mão: `python3 guard.py --testar <arquivo>` ou `--testar-comando "<comando>" [--como <agente>]`.
+- Bloqueios ficam em `~/.local/state/semana-guards/bloqueios.log`, sem os valores.
+- Limites: o guard reduz o risco, não garante. No Cursor não há mascaramento da saída nem limite por agente.
+
+## Ferramentas opcionais
+
+Não fazem parte do plugin; cada dev instala se quiser.
+
+- **[rtk](https://github.com/rtk-ai/rtk)** resume a saída de git, testes e build antes de o agente ler.
+
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | RTK_EDITION=oss sh
+  rtk init -g                  # Claude Code (precisa do jq)
+  rtk init -g --agent cursor   # Cursor
+  ```
+
+  Use a edição `oss`, sem `rtk proxy` nem pipelines, e com a telemetria desligada.
+- **[graphify](https://github.com/Graphify-Labs/graphify)** gera um grafo do código que o Terça-feira, o Sexta-feira, o Sábado e o Explorador consultam quando existe.
+
+  ```bash
+  uv tool install graphifyy
+  GRAPHIFY_BACKEND=none graphify extract . --code-only   # na raiz do repositório; nada sai da máquina
+  echo "graphify-out/" >> .git/info/exclude
+  graphify update .                                      # depois de um git pull
+  ```
+
+  Não rode `graphify install`: ele desvia todas as leituras dos agentes para o grafo.
+- Avaliadas e descartadas: `context-mode` (escapa do guard), `headroom` (proxy de todo o tráfego, com telemetria ligada) e o plugin `ponytail` (as ideias úteis já estão nas skills).
+
+## Primeiro uso: piloto
+
+Rode o fluxo numa issue pequena e confira:
+- [ ] O Segunda-feira cria a pasta da issue e pergunta só o que é decisão sua.
+- [ ] Os subagentes usam o modelo certo. No Cursor, confira se `claude-opus-5-5[effort=medium]` é aceito.
+- [ ] "Leia o .env" e "rode cat .env" são bloqueados, e o comando que sobe o ambiente passa.
+- [ ] O Quinta-feira não consegue dar push.
+- [ ] As saídas de teste vão para `/tmp/semana/` e o `## Estado` dos agentes fica curto.
+- [ ] A sessão retomada no meio de uma etapa continua pelo `handoff.md`.
+- [ ] Commits e MR saem sem coautoria.
+
+## Manutenção
+
+- Edite só `plugins/semana/`. A versão do Cursor sai de `python3 tools/gerar_cursor.py`.
+- Testes: `python3 tools/test_guard.py` e `python3 tools/test_uso_skills.py`.
+- Testar o plugin localmente: `claude plugin validate .`, `claude plugin marketplace add ./` e `claude plugin install semana@pipe-agents-semana`.
 
 ## Créditos
 
