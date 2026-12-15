@@ -464,9 +464,6 @@ def checar_escrita(caminho, cfg, raiz):
 
 SEPARADORES = {";", "|", "||", "&&", "&", "(", ")", "\n"}
 REDIRECOES = {">", ">>", ">|", "&>", "&>>", ">&"}
-LEITURA_PURA = {"cat", "head", "tail", "less", "more", "grep", "rg", "jq", "ls", "wc", "diff", "stat", "file"}
-GIT_LEITURA = {"diff", "log", "show", "status", "blame", "fetch", "rev-list", "rev-parse", "merge-base",
-               "branch", "ls-files", "grep", "describe", "symbolic-ref", "remote", "config"}
 GIT_ESCRITA = {"commit", "push", "checkout", "switch", "reset", "merge", "rebase", "stash", "clean",
                "restore", "cherry-pick", "revert", "tag", "am", "apply", "pull", "rm", "mv", "add"}
 
@@ -560,22 +557,6 @@ def protegido_no_segmento(seg, cfg, raiz, cwd):
     return None
 
 
-def so_leitura(toks, cmd):
-    if any(t in REDIRECOES for t in toks) or re.search(r"\bsed\s+-i|\btee\b", cmd):
-        return False
-    for seg in segmentos(toks):
-        prog = os.path.basename(seg[0])
-        if prog in LEITURA_PURA:
-            continue
-        if prog == "git" and len(seg) > 1 and seg[1] in GIT_LEITURA:
-            continue
-        if prog.startswith("python") and any(s.endswith("guard.py") for s in seg) and \
-                any(a in seg for a in ("--verificar-config", "--testar", "--testar-comando", "--mostrar-config")):
-            continue
-        return False
-    return True
-
-
 COAUTORIA = [
     r"(?is)\b(git\b.*\bcommit|glab\s+mr|gh\s+pr)\b.*co-authored-by",
     r"(?is)\b(git\b.*\bcommit|glab\s+mr|gh\s+pr)\b.*generated\s+(with|by)\s+\[?(claude|cursor|grok|ai\b|ia\b)",
@@ -589,6 +570,42 @@ def checar_coautoria(cmd):
         return ("commit e MR não podem ter linha de coautoria (Co-authored-by) nem assinatura de "
                 "ferramenta de IA. Tire essas linhas da mensagem e rode de novo.")
     return None
+
+
+def alvos_de_redirecao(toks):
+    """Arquivos que recebem a saída de um comando (> arquivo, >> arquivo)."""
+    out = []
+    for i, t in enumerate(toks):
+        if t in REDIRECOES and i + 1 < len(toks):
+            alvo = toks[i + 1]
+            if not (alvo.isdigit() or alvo.startswith("&")):
+                out.append(alvo)
+    return out
+
+
+def alvos_do_segmento(seg):
+    """Arquivos que um comando conhecido cria, altera, move ou apaga.
+    Rodar um script que está numa pasta protegida (python3 .../validate_plan.py) não é
+    alterar a pasta: só conta o que o comando escreve. Um interpretador que escreve por
+    código próprio (python -c "open(...,'w')") não é detectado aqui."""
+    prog = nome_do_programa(seg)
+    args = [a for a in seg[1:] if not a.startswith("-")]
+    if prog in ("cp", "install", "ln") and args:
+        return [args[-1]]
+    if prog == "mv":
+        return args  # mover também tira o arquivo de onde ele estava
+    if prog == "sed" and any(a.startswith("-i") for a in seg):
+        return args[1:]
+    if prog == "dd":
+        return [a.split("=", 1)[1] for a in seg[1:] if a.startswith("of=")]
+    if prog in PROGRAMAS_QUE_ESCREVEM:
+        return args
+    if prog == "git":
+        sub = subcomando_git(seg)
+        if sub in ("checkout", "restore", "rm", "mv", "apply"):
+            depois = seg[seg.index(sub) + 1:]
+            return [a for a in depois if not a.startswith("-") and a != "--"]
+    return []
 
 
 def checar_comando(cmd, cfg, raiz, cwd=None):
@@ -608,13 +625,13 @@ def checar_comando(cmd, cfg, raiz, cwd=None):
             c, regra = achado
             nome = os.path.relpath(c, cwd) if c.startswith(cwd) else c
             return "o comando usa um arquivo protegido (%s, regra '%s')." % (nome, regra)
-    if not so_leitura(toks, cmd):
-        for t in toks:
-            for c in caminhos_do_token(t, cwd):
-                p = casa_lista(cfg["arquivos_somente_leitura"], c, raiz)
-                if p:
-                    return ("o comando pode alterar a configuração de segurança (%s, regra '%s'). "
-                            "Só o dev pode mudar esses arquivos." % (c, p))
+    alvos = alvos_de_redirecao(toks) + [a for seg in segmentos(toks) for a in alvos_do_segmento(seg)]
+    for t in alvos:
+        for c in caminhos_do_token(t, cwd) or [absoluto(t, cwd)]:
+            p = casa_lista(cfg["arquivos_somente_leitura"], c, raiz)
+            if p:
+                return ("o comando pode alterar a configuração de segurança (%s, regra '%s'). "
+                        "Só o dev pode mudar esses arquivos." % (c, p))
     return None
 
 
@@ -690,14 +707,10 @@ def checar_papel_comando(papel, cmd, raiz, cwd):
         return None
     cwd = os.path.realpath(cwd or raiz)
     toks = tokens_do_comando(cmd)
-    for i, t in enumerate(toks):
-        if t in REDIRECOES and i + 1 < len(toks):
-            alvo = toks[i + 1]
-            if alvo.isdigit() or alvo.startswith("&"):
-                continue
-            m = checar_papel_escrita(papel, alvo, raiz, cwd)
-            if m:
-                return m
+    for alvo in alvos_de_redirecao(toks):
+        m = checar_papel_escrita(papel, alvo, raiz, cwd)
+        if m:
+            return m
     for seg in segmentos(toks):
         prog = nome_do_programa(seg)
         if prog == "git" and len(seg) > 1:
@@ -708,17 +721,9 @@ def checar_papel_comando(papel, cmd, raiz, cwd):
                 return "push forçado não é permitido a nenhum agente."
         if prog in ("glab", "gh") and len(seg) > 2 and seg[1] in ("mr", "pr") and papel != "sabado":
             return "só o sabado abre MR, depois da aprovação do dev."
-        if PAPEIS[papel]["escrita"] == "*":
+        if PAPEIS[papel]["escrita"] == "*" or prog == "git":
             continue
-        alvos = []
-        args = [a for a in seg[1:] if not a.startswith("-")]
-        if prog in ("cp", "mv", "install", "ln") and args:
-            alvos = [args[-1]]
-        elif prog == "sed" and any(a.startswith("-i") for a in seg):
-            alvos = args[1:]
-        elif prog in PROGRAMAS_QUE_ESCREVEM:
-            alvos = args
-        for a in alvos:
+        for a in alvos_do_segmento(seg):
             m = checar_papel_escrita(papel, a, raiz, cwd)
             if m:
                 return m

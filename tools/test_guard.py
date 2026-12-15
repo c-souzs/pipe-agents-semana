@@ -291,10 +291,26 @@ class TestRevisao(Base):
             ("domingo", "glab api --method POST projects/1/issues/3/links -f target_issue_iid=4", False),
             ("domingo", "echo x > docs/042-x/spec.md", True),
             ("domingo", "git commit -m x", True),
+            ("terca-feira", "python3 %s/.claude/plugins/cache/m/semana/abc/skills/tlc-plan/scripts/validate_plan.py docs/042-x/tech/tech-plan.md" % self.home, False),
         ]
         for papel, cmd, bloqueia in casos:
             self.assertEqual(self.negado(self.claude_como(papel, "Bash", command=cmd)), bloqueia, "%s: %s" % (papel, cmd))
 
+
+    def test_configuracao_de_seguranca_so_bloqueia_escrita(self):
+        plug = os.path.join(self.home, ".claude", "plugins", "cache", "m", "semana", "abc")
+        liberados = ["python3 %s/skills/tlc-plan/scripts/validate_plan.py docs/042-x/tech/tech-plan.md" % plug,
+                     "bash %s/skills/diagnosing-bugs/scripts/hitl-loop.template.sh" % plug,
+                     "cat .semana/guards.json", "jq . .semana/guards.json", "cp .semana/guards.json /tmp/copia.json"]
+        for cmd in liberados:
+            self.assertFalse(self.negado(self.claude_pre("Bash", command=cmd)), cmd)
+        bloqueados = ["echo '{}' > .semana/guards.json", "sed -i 's/a/b/' .semana/guards.json",
+                      "mv .semana/guards.proposto.json .semana/guards.json", "rm .semana/guards.json",
+                      "cp outro.py %s/skills/configurar-guards/scripts/guard.py" % plug,
+                      "tee -a ~/.claude/settings.json", "git checkout -- .semana/guards.json",
+                      "mv .semana/guards.json /tmp/x"]
+        for cmd in bloqueados:
+            self.assertTrue(self.negado(self.claude_pre("Bash", command=cmd)), cmd)
 
     def test_sem_coautoria(self):
         bloqueados = ['git commit -m "feat: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>"',
