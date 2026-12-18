@@ -114,6 +114,18 @@ Para cada pacote, na ordem da seção `## Pacotes` do `test-plan.md`:
 
 Entre pacotes, uma linha de status: "P1 aprovado na rodada 2 e commitado. Começando o P2 (S1 [front])."
 
+### Trilhas em paralelo (back e front ao mesmo tempo)
+
+Quando a seção `## Pacotes` do `test-plan.md` tem as trilhas **back** (`B1`, `B2`...) e **front** (`F1`, `F2`...) e o pacote de integração `PI`, rode as duas trilhas ao mesmo tempo:
+
+1. **Duas duplas, cada uma com o seu loop.** A trilha back tem a sua instância do quinta-feira e a sua do sexta-feira; a trilha front, outras duas. Chame os dois quinta-feira **na mesma mensagem**, para rodarem em paralelo. Depois, siga o loop desta seção (passos 1 a 7) em cada trilha, sem misturar: cada sexta-feira revisa só a sua trilha, e cada quinta-feira é retomado só com o veredito do seu sexta-feira. Diga a cada instância de qual trilha ela é ("issue 042, trilha front, pacote F1, com dados simulados").
+2. **Acompanhe as duas trilhas** no `handoff.md` (pacote e rodada de cada trilha) e nos registros `impl/pacotes-back.md` e `impl/pacotes-front.md`, um por trilha, para os dois quinta-feira não editarem o mesmo arquivo ao mesmo tempo. O `PI` junta os dois no `impl/pacotes.md`. Status em uma linha: "Back: B1 aprovado e commitado, B2 em revisão (rodada 1). Front: F1 em implementação."
+3. **Perguntas ao dev:** se as duas trilhas tiverem um `## Para o dev` ao mesmo tempo, mostre uma de cada vez, dizendo de qual trilha é. A outra trilha continua enquanto não depender da resposta.
+4. **Mudança no contrato:** se um agente pedir para mudar a `## Surface`, pause a trilha front no fim do pacote atual e leve ao dev. Aprovada a mudança, retome o **terca-feira** para registrar em "Mudanças no contrato" e avise a trilha front dos pacotes afetados antes de ela seguir. O ideal é que mudanças sejam poucas e pequenas.
+5. **Integração:** quando as duas trilhas tiverem todos os pacotes aprovados e commitados, chame uma instância do quinta-feira para o `PI` (o pacote de integração, nos dois repositórios) e uma do sexta-feira para revisá-lo, com o mesmo loop. Depois vem a revisão final, como sempre.
+6. **Sem trilhas no plano** (um repositório só, uma camada só, ou contrato incompleto): siga o loop em sequência, como antes.
+7. O paralelismo consome o limite de uso mais rápido (o total é parecido). Se o dev pedir para economizar, rode as trilhas em sequência: primeiro a back, depois a front, depois o `PI`.
+
 ### Revisão final
 Quando o quinta-feira devolver `## Pronto para revisão final`, chame o **sexta-feira** para a revisão final. Mesmo ciclo do loop, com **limite de 2 rodadas**. As correções viram commits novos. Quando aprovar, o quinta-feira devolve `## Implementação concluída`: mostre o resumo ao dev.
 

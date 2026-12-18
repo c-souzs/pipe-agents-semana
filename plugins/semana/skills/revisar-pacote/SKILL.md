@@ -73,6 +73,11 @@ Use como base, não como limite. O que importa é achar o que pode dar errado em
 - **Coesão alta, acoplamento baixo:** cada classe ou componente com uma responsabilidade; sem dependências cruzadas novas entre módulos; sem expor detalhes internos; contratos explícitos. Use a skill `modular-design-principles` quando o pacote cria ou mexe em fronteiras de módulo.
 - Regras de qualidade do projeto (Sonar e afins): parâmetros por método, complexidade, tamanho de método e classe, duplicação, aninhamento.
 
+### Trilhas em paralelo e integração
+- **Pacote da trilha front (dados simulados):** os dados simulados estão só em constantes `MOCK_<NOME>` no próprio arquivo da tela, com o comentário `// MOCK-INTEGRACAO`, sem arquivo de mock; seguem os campos, tipos e valores da `## Surface` do tech-plan; são pequenos e inventados; e a tela troca a origem dos dados num lugar só. Constante sem marca, arquivo de mock ou formato diferente do contrato são **bloqueantes**.
+- **Pacote da trilha back:** a implementação bate com a `## Surface` (caminhos, campos, tipos, status, erros, funcionalidade). Diferença do contrato que não está em "Mudanças no contrato" é **bloqueante**.
+- **Pacote de integração:** revise o diff dos dois repositórios. Qualquer `MOCK-INTEGRACAO` ou `MOCK_` que sobrou é **bloqueante** (confira com `rg`). Confira que os testes de integração rodaram contra o back real e que cada ajuste de divergência está no lado certo.
+
 ### Front
 - **Componentização:** componente fazendo coisa demais, JSX repetido que devia ser componente, props booleanas se acumulando, lógica de dados misturada com apresentação, padrão de componentes do projeto respeitado.
 - **Estados:** carregando, vazio, erro e sucesso tratados, com as mensagens da spec; erro da API mostrado como o contrato e a spec dizem.

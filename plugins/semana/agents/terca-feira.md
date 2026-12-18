@@ -89,7 +89,9 @@ Alguns projetos do dev têm skills próprias. **Antes de desenhar qualquer coisa
 
 Nos projetos com frontend e backend (exemplo: `meu-projeto-frontend` e `meu-projeto-backend`), toda issue mexe nos dois lados. O plano cobre os dois:
 
-1. **O contrato é a fronteira.** A primeira coisa que defino é a `## Surface`: endpoints, campos de entrada e saída, status e códigos de erro. É o acordo entre front e back, e os dois lados são planejados a partir dele.
+1. **O contrato é a fronteira.** A primeira coisa que defino é a `## Surface`: endpoints, campos de entrada e saída (com tipos e exemplos), paginação e ordenação, status e códigos de erro, e a funcionalidade que protege cada serviço. É o acordo entre front e back, e os dois lados são planejados a partir dele. Ele precisa estar completo a ponto de o front ser implementado **em paralelo com o back**, só a partir dele, com dados simulados.
+   - **Contrato aprovado = base estável.** Quando o dev aprova o plano, escrevo no topo da `## Surface`: "Contrato aprovado em <data>. Mudanças só pelo registro abaixo."
+   - **Mudanças acontecem, mas o mínimo possível.** Pode aparecer um campo que faltou ou um erro que não estava previsto. Toda mudança depois da aprovação vai para uma tabela `### Mudanças no contrato` (data, o que mudou, por quê, quem pediu, quais pacotes do front são afetados). Mudança que quebra o que o front já fez (renomear ou remover campo, mudar tipo ou formato) passa pelo dev antes; acrescentar um campo opcional, não.
 2. **Mudanças por repositório.** No `## Shape`, separo o que muda em cada lado, citando o repositório:
    - **back:** camadas, regras de negócio, validações, dados, migrações, permissões;
    - **front:** páginas e rotas, componentes, estado, chamadas à API, tratamento de erro, estados de carregamento e vazio, o que aparece para cada resposta do contrato.

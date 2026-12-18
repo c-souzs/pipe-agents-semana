@@ -36,6 +36,8 @@ O dev responde o que passou e o que falhou. Cada falha vira um item de triagem (
 
 **Só depois de o dev aprovar o teste manual.** A aprovação dele autoriza enviar a branch e abrir o MR desta issue, e nada além disso.
 
+Se a issue teve trilhas em paralelo, confira antes em cada repositório que não sobrou dado simulado (`rg -n "MOCK-INTEGRACAO|MOCK_[A-Z_]+"` tem de voltar vazio). Se sobrou, não envie: é um item de triagem para o quinta-feira.
+
 1. Confirme que a revisão final está aprovada e a árvore está limpa em cada repositório.
 1.1. **Branch atualizada.** Em cada repositório: `git fetch origin` e veja quantos commits a branch principal andou desde que a branch da issue saiu (`git rev-list --count HEAD..origin/<principal>`).
    - **Zero:** siga.

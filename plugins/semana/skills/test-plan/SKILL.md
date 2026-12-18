@@ -100,6 +100,12 @@ O implementador (quinta-feira) trabalha **um pacote por vez**: escreve os testes
 - Pacote grande demais para uma revisão confortável (muitos testes ou muitas camadas): divida em P1a, P1b, cada um com seus testes, sem quebrar um critério no meio.
 - Issue de um repositório só: os pacotes são as fatias.
 
+**Trilhas em paralelo (back e front ao mesmo tempo).** Quando a issue mexe no back e no front, em **repositórios separados**, e o tech-plan tem o contrato (`## Surface`) completo, organize os pacotes em duas trilhas que andam ao mesmo tempo:
+- **Trilha back** (`B1`, `B2`...) e **trilha front** (`F1`, `F2`...). Dentro de cada trilha, a ordem segue as fatias. Uma trilha não depende da outra.
+- Os pacotes do front são implementados com **dados simulados** no lugar da API (veja "Dados simulados" na skill `implementar`). Os testes do front simulam a API dentro dos próprios testes, no estilo que o repositório já usa, com respostas que seguem o contrato.
+- **Pacote de integração** (`PI`), sempre o último, depende de todos os pacotes das duas trilhas: tira os dados simulados, liga o front ao back real e ajusta o que divergiu. Os testes de integração (o front falando com o back de verdade, rodando local, onde o repositório já tem esse tipo de teste) e uma verificação de que não sobrou nenhum dado simulado ficam nele.
+- Sem as duas condições (repositórios separados e contrato completo), ou em issue de uma camada só, não há trilhas: os pacotes seguem em sequência, como antes.
+
 ## 5. Modelo do test-plan.md
 
 ```markdown
@@ -150,6 +156,14 @@ O implementador (quinta-feira) trabalha **um pacote por vez**: escreve os testes
 | --- | --- | --- | --- | --- |
 | P1 | S1 [back] | meu-projeto-backend | TC-01..TC-06 | — |
 | P2 | S1 [front] | meu-projeto-frontend | TC-07..TC-10 | P1 (contrato) |
+
+Com trilhas em paralelo:
+
+| Pacote | Trilha | Escopo | Repositório | Testes | Depende de |
+| --- | --- | --- | --- | --- | --- |
+| B1 | back | S1 [back] | meu-projeto-backend | TC-01..TC-06 | — |
+| F1 | front | S1 [front], dados simulados | meu-projeto-frontend | TC-07..TC-10 | contrato aprovado |
+| PI | integração | S1 [back] + [front] | os dois | TC-11..TC-12 | B1, F1 |
 
 ## Dados de teste
 

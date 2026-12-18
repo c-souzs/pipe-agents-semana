@@ -133,6 +133,12 @@ Dicas:
 
 ## Como está configurado
 
+**Back e front em paralelo**
+- Quando a issue mexe nos dois lados, em repositórios separados, e o plano técnico tem o contrato da API completo, o Quarta-feira organiza os pacotes em duas trilhas (back `B1...` e front `F1...`) e um pacote final de integração (`PI`).
+- As duas trilhas rodam ao mesmo tempo, cada uma com o seu Quinta-feira e o seu Sexta-feira, e todo pacote é revisado.
+- O front usa dados simulados: uma constante `MOCK_<NOME>` no próprio arquivo da tela, marcada com `// MOCK-INTEGRACAO`, no formato do contrato, sem arquivos de mock. No `PI`, as constantes são apagadas, a tela é ligada à API real e as divergências são ajustadas. Um MR com dado simulado sobrando é bloqueado.
+- O contrato pode mudar, mas o mínimo possível. Toda mudança fica registrada no plano técnico, e a que quebra o que o front já fez passa por você antes.
+
 **Bugs viram testes de regressão**
 - Relate com `/semana:iniciar bug issue 37: <o que aconteceu>`, ou no teste manual. O Sábado registra a regra violada e como reproduzir.
 - O Quinta-feira escreve primeiro um teste que falha pelo motivo do bug, no nível certo (unitário ou integração), e só depois corrige. Com causa obscura, usa a skill `diagnosing-bugs`.

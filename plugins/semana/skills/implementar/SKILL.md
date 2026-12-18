@@ -39,6 +39,30 @@ Saída de comando é o que mais enche o contexto. Nunca deixe uma suíte, um bui
 
 Use os comandos da seção **Ambiente de testes** do `test-plan.md` para subir o que os testes precisam (banco, serviços). Suba antes de rodar a suíte e derrube no fim do pacote, se foi você quem subiu. Nunca aponte para produção. Se o ambiente não subir, mande o log para `/tmp/semana/`, leia só o erro e, se não for algo do pacote, pare e avise o dev.
 
+## Dados simulados (trilha front)
+
+Nos pacotes da trilha front, a API ainda não existe. A tela é feita com dados simulados, **sem criar arquivos de mock**:
+- Crie uma **constante no próprio arquivo** que exibe os dados (o componente da tabela, do mapa, do formulário), com o nome `MOCK_<NOME>` e o comentário `// MOCK-INTEGRACAO` na linha de cima. A tela consome essa constante para se popular.
+- **Mesmo formato do contrato:** os campos, os tipos e os valores possíveis vêm da `## Surface` do tech-plan. Use o tipo do contrato na constante, se o projeto tiver tipos (`const MOCK_CATEGORIAS: Categoria[] = [...]`).
+- **Pequena:** só os itens que mostram os estados da tela (uns 3 a 5: um normal, um com texto longo, um com campo opcional vazio). Lista vazia, carregando e erro se testam nos testes.
+- **Dados inventados**, nunca reais.
+- **Troca fácil:** escreva a tela para que a origem dos dados mude num lugar só. Na integração, apagar a constante e ligar a chamada à API deve ser uma mudança pequena.
+- O serviço ou hook de chamada à API pode ser criado já seguindo o contrato, mas a tela só passa a usá-lo na integração.
+- Os testes do front não usam a constante: simulam a API dentro dos testes, no estilo que o repositório já usa.
+
+**Registro de cada trilha:** com duas trilhas rodando ao mesmo tempo, cada quinta-feira registra os seus pacotes num arquivo só dela, `impl/pacotes-back.md` ou `impl/pacotes-front.md` (mesmo modelo do `pacotes.md`), para os dois não editarem o mesmo arquivo ao mesmo tempo. No pacote de integração, junte os dois no `impl/pacotes.md`.
+
+**Mudou o contrato?** Se, no back, você perceber que o contrato precisa mudar, não mude por conta própria: devolva `## Para o dev` com a mudança e o motivo. O coordenador decide com o dev, e a mudança entra no registro "Mudanças no contrato" do tech-plan.
+
+## Pacote de integração (PI)
+
+1. Procure todos os dados simulados, nos dois repositórios: `rg -n "MOCK-INTEGRACAO|MOCK_[A-Z_]+"`.
+2. Apague cada constante e ligue a tela ao serviço ou hook da API.
+3. Ajuste o que divergiu entre o que o front esperava e o que o back entrega. Se a divergência for no contrato, siga o registro de mudanças: a correção vai para o lado que se afastou do contrato aprovado. Na dúvida, pergunte ao dev.
+4. Suba o back localmente (comandos da seção Ambiente de testes) e rode os testes de integração do pacote e as suítes inteiras dos dois repositórios.
+5. Rode a busca do passo 1 de novo: ela tem de voltar vazia. Registre no `pacotes.md`.
+6. Um commit por repositório, como em qualquer pacote.
+
 ## 1. Branch
 
 - Nome: **o mesmo da pasta da issue**, sem prefixo. Exemplo: pasta `docs/042-adicionar-filtro-por/` → branch `042-adicionar-filtro-por`.
